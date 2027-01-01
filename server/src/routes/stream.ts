@@ -6,7 +6,7 @@ import { isLocalOnly } from '../utils/settings.js';
 const router = Router();
 
 router.use((_req, res, next) => {
-  if (isLocalOnly()) return res.status(403).send('Mode local');
+  if (isLocalOnly()) return res.status(403).json({ error: 'Mode local' });
   next();
 });
 
@@ -27,7 +27,8 @@ router.get('/:id/master.m3u8', async (req, res) => {
     res.type('application/vnd.apple.mpegurl').setHeader('Cache-Control', 'no-store');
     res.send(playlist);
   } catch (err: any) {
-    res.status(502).send(err.message);
+    console.warn('Stream unavailable:', err.message);
+    res.status(502).json({ error: 'Flux indisponible' });
   }
 });
 
