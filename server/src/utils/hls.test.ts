@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isStreamUrl, qualityOf, readSignedStreamUrl, rewritePlaylist, selectVariants, signStreamUrl } from './hls.js';
+import { StreamRegistry, isStreamUrl, qualityOf, rewritePlaylist, selectVariants } from './hls.js';
 
 const HOST = 'https://manifest.googlevideo.com/api/manifest';
 const MASTER = [
@@ -30,15 +30,25 @@ describe('stream relay', () => {
     ]) assert.equal(isStreamUrl(bad), false, bad);
   });
 
-  it('round-trips a signed address and refuses a forged one', () => {
-    const url = 'https://rr1.googlevideo.com/videoplayback?id=1&n=2';
-    const query = new URLSearchParams(signStreamUrl(url).split('?')[1]);
-    assert.equal(readSignedStreamUrl(query.get('u'), query.get('s')), url);
-    const forged = Buffer.from('https://rr1.googlevideo.com/other').toString('base64url');
-    assert.equal(readSignedStreamUrl(forged, query.get('s')), null);
-    assert.equal(readSignedStreamUrl(query.get('u'), 'x'), null);
-    assert.equal(readSignedStreamUrl(undefined, undefined), null);
-    assert.throws(() => signStreamUrl('https://example.org/x'));
+  it('gives the player positions instead of addresses', () => {
+    const registry = new StreamRegistry();
+    const out = rewritePlaylist(`#EXT-X-MAP:URI="${HOST}/init"\n#EXTINF:5,\n${HOST}/seg-1`, `${HOST}/list`, registry);
+    const id = out.match(/part\/([0-9a-f]{32})\/0"/)?.[1] as string;
+    assert.equal(out, `#EXT-X-MAP:URI="/media/stream/part/${id}/0"\n#EXTINF:5,\n/media/stream/part/${id}/1`);
+    assert.equal(registry.find(id, 0), `${HOST}/init`);
+    assert.equal(registry.find(id, 1), `${HOST}/seg-1`);
+    for (const position of [2, -1, 0.5, Number.NaN]) assert.equal(registry.find(id, position), null);
+    assert.equal(registry.find('0'.repeat(32), 0), null);
+    assert.equal(rewritePlaylist(`${HOST}/seg-9`, `${HOST}/list`, registry), `/media/stream/part/${id}/0`);
+    assert.equal(registry.find(id, 0), `${HOST}/seg-9`);
+  });
+
+  it('refuses a playlist that points elsewhere, and forgets the oldest ones', () => {
+    const registry = new StreamRegistry();
+    assert.throws(() => registry.register('a', ['https://example.org/x']));
+    const first = registry.register('first', [`${HOST}/1`]);
+    for (let n = 0; n < 130; n += 1) registry.register(`list-${n}`, [`${HOST}/${n}`]);
+    assert.equal(registry.find(first, 0), null);
   });
 
   it('keeps one variant per height, prefers H.264 and respects the cap', () => {
@@ -56,10 +66,5 @@ describe('stream relay', () => {
     assert.equal(qualityOf(2048, 858), 1080);
     assert.equal(qualityOf(854, 480), 480);
     assert.equal(qualityOf(1080, 1920), 1080);
-  });
-
-  it('rewrites every remote address', () => {
-    const out = rewritePlaylist(`#EXT-X-MAP:URI="${HOST}/init"\n#EXTINF:5,\n${HOST}/seg-1`, (url) => `/local/${url.split('/').pop()}`);
-    assert.equal(out, '#EXT-X-MAP:URI="/local/init"\n#EXTINF:5,\n/local/seg-1');
   });
 });

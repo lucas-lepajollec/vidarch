@@ -1,8 +1,5 @@
 import crypto from 'crypto';
 
-/** Per-process key: relayed URLs stop working after a restart, the player then asks for a fresh playlist. */
-const KEY = crypto.randomBytes(32);
-
 export function isStreamHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   return host === 'googlevideo.com' || host.endsWith('.googlevideo.com');
@@ -17,34 +14,61 @@ export function isStreamUrl(raw: string): boolean {
   }
 }
 
-function mac(encoded: string): string {
-  return crypto.createHmac('sha256', KEY).update(encoded).digest('base64url');
+const MAX_LISTS = 120;
+const MAX_ADDRESSES = 40_000;
+
+/**
+ * Remote addresses never leave the server. A playlist receives an identifier, its parts a position, and the player only
+ * sends those back. Everything is forgotten on restart or when unused: the player then asks for a fresh playlist.
+ */
+export class StreamRegistry {
+  private lists = new Map<string, string[]>();
+  private size = 0;
+
+  /** Stable for a given playlist address, so that several viewers and reloads share one entry. */
+  register(source: string, urls: string[]): string {
+    const bad = urls.find((url) => !isStreamUrl(url));
+    if (bad !== undefined) throw new Error('Unexpected stream host');
+    const id = crypto.createHash('sha256').update(source).digest('hex').slice(0, 32);
+    this.forget(id);
+    this.lists.set(id, urls);
+    this.size += urls.length;
+    for (const oldest of this.lists.keys()) {
+      if (oldest === id || (this.lists.size <= MAX_LISTS && this.size <= MAX_ADDRESSES)) break;
+      this.forget(oldest);
+    }
+    return id;
+  }
+
+  find(id: string, position: number): string | null {
+    const urls = this.lists.get(id);
+    if (!urls) return null;
+    this.lists.delete(id);
+    this.lists.set(id, urls);
+    return urls[position] ?? null;
+  }
+
+  private forget(id: string) {
+    this.size -= this.lists.get(id)?.length || 0;
+    this.lists.delete(id);
+  }
 }
 
-export function signStreamUrl(raw: string): string {
-  if (!isStreamUrl(raw)) throw new Error('Unexpected stream host');
-  const encoded = Buffer.from(raw, 'utf8').toString('base64url');
-  return `/media/stream/part?u=${encoded}&s=${mac(encoded)}`;
-}
-
-export function readSignedStreamUrl(encoded: unknown, signature: unknown): string | null {
-  if (typeof encoded !== 'string' || typeof signature !== 'string') return null;
-  const expected = Buffer.from(mac(encoded));
-  const received = Buffer.from(signature);
-  if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) return null;
-  const raw = Buffer.from(encoded, 'base64url').toString('utf8');
-  return isStreamUrl(raw) ? raw : null;
-}
+export const streamRegistry = new StreamRegistry();
 
 /** Points every playlist, key, map and segment address at this server. */
-export function rewritePlaylist(text: string, sign: (url: string) => string = signStreamUrl): string {
-  return text
+export function rewritePlaylist(text: string, source: string, registry: StreamRegistry = streamRegistry): string {
+  const urls: string[] = [];
+  const keep = (url: string) => `{{part:${urls.push(url) - 1}}}`;
+  const body = text
     .split(/\r?\n/)
     .map((line) => {
-      if (/^https?:\/\//i.test(line)) return sign(line.trim());
-      return line.replace(/URI="(https?:[^"]+)"/g, (_all, url: string) => `URI="${sign(url)}"`);
+      if (/^https?:\/\//i.test(line)) return keep(line.trim());
+      return line.replace(/URI="(https?:[^"]+)"/g, (_all, url: string) => `URI="${keep(url)}"`);
     })
     .join('\n');
+  const id = registry.register(source, urls);
+  return body.replace(/\{\{part:(\d+)\}\}/g, (_all, position: string) => `/media/stream/part/${id}/${position}`);
 }
 
 const QUALITIES = [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320];

@@ -2,7 +2,7 @@ import { Readable } from 'stream';
 import type { Request, Response } from 'express';
 import { db } from '../db/database.js';
 import { formatDuration, readVideoJson } from './ytdlp.js';
-import { isStreamUrl, rewritePlaylist, selectVariants, signStreamUrl } from '../utils/hls.js';
+import { isStreamUrl, rewritePlaylist, selectVariants } from '../utils/hls.js';
 import { assertOnline, getStreamMaxHeight } from '../utils/settings.js';
 import { isYouTubeVideoId } from '../utils/youtube.js';
 
@@ -106,7 +106,7 @@ export async function streamInfo(id: string, fresh = false) {
 /** Every height is listed: the player caps its automatic choice and lets the viewer go higher. */
 export async function masterPlaylist(id: string, maxHeight = 4320): Promise<string> {
   const stream = await getStream(id);
-  return rewritePlaylist(selectVariants(stream.master, maxHeight).playlist);
+  return rewritePlaylist(selectVariants(stream.master, maxHeight).playlist, `${id}:${maxHeight}`);
 }
 
 /** Relays one playlist or media part. Nothing is written to disk. */
@@ -120,7 +120,7 @@ export async function relayPart(raw: string, req: Request, res: Response): Promi
   if (/mpegurl/i.test(type)) {
     const text = await upstream.text();
     res.status(upstream.status).type('application/vnd.apple.mpegurl').setHeader('Cache-Control', 'no-store');
-    res.send(rewritePlaylist(text, signStreamUrl));
+    res.send(rewritePlaylist(text, raw));
     return;
   }
   res.status(upstream.status).setHeader('Content-Type', /^(video|audio)\//.test(type) ? type : 'application/octet-stream');
