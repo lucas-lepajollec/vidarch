@@ -243,8 +243,16 @@ class DownloadQueueService extends EventEmitter {
     return row.count;
   }
 
+  /** Local mode means no connection: running downloads go back to the queue and resume later. */
+  public pauseForLocalMode() {
+    const rows = db.prepare(`SELECT id FROM download_queue WHERE status = 'downloading'`).all() as Array<{ id: string }>;
+    db.prepare(`UPDATE download_queue SET status = 'queued', speed = '', eta = '' WHERE status = 'downloading'`).run();
+    for (const row of rows) cancelDownload(row.id);
+    this.emit('queue_updated', this.getQueue());
+  }
+
   public processNext() {
-    if (this.filling) return;
+    if (this.filling || isLocalOnly()) return;
     this.filling = true;
     try {
       const maxConcurrent = getConcurrentDownloads();
@@ -285,7 +293,7 @@ class DownloadQueueService extends EventEmitter {
         maxResolution: nextItem.resolution,
         onProgress: (prog) => {
           const current = db.prepare('SELECT status FROM download_queue WHERE id = ?').get(nextItem.id) as { status: string } | undefined;
-          if (current?.status === 'canceled') return;
+          if (current?.status === 'canceled' || isLocalOnly()) return;
           db.prepare(`
             UPDATE download_queue 
             SET progress = ?, speed = ?, eta = ?, downloaded_bytes = ?, total_bytes = ?, status = ?

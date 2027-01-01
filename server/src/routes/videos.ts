@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { db } from '../db/database.js';
 import { DOWNLOADS_DIR, isSafePath } from '../config.js';
-import { getVideoDetails, getChannelDetails } from '../services/ytdlp.js';
+import { getVideoDetails, getChannelDetails, formatDuration } from '../services/ytdlp.js';
+import { streamInfo } from '../services/stream.js';
 import { isYouTubeVideoId } from '../utils/youtube.js';
 import { isLocalOnly } from '../utils/settings.js';
 import {
@@ -303,7 +304,7 @@ router.get('/:id', async (req, res) => {
     `).get(id) as any;
 
     const backfillChannelAvatar = (channelId: string, fallbackTitle: string) => {
-      if (!channelId || channelId.startsWith('custom_')) return;
+      if (isLocalOnly() || !channelId || channelId.startsWith('custom_')) return;
       getChannelDetails(channelId, 1).then((chInfo) => {
         if (!chInfo?.avatarUrl) return;
         db.prepare(`
@@ -325,7 +326,17 @@ router.get('/:id', async (req, res) => {
       }).catch(() => {});
     };
 
-    if (!video && isYouTubeVideoId(id)) {
+    if (!video) {
+      const known = db.prepare(`
+        SELECT video_id AS id, channel_id, channel_title, channel_avatar, title, duration, upload_date, view_count
+        FROM feed_items WHERE video_id = ? LIMIT 1
+      `).get(id) as any;
+      if (known) {
+        video = { ...known, duration_string: known.duration ? formatDuration(known.duration) : '', is_downloaded: 0, thumbnail_url: '', language: '' };
+      }
+    }
+
+    if (!video && isYouTubeVideoId(id) && !isLocalOnly()) {
       try {
         const liveInfo = await getVideoDetails(id);
         if (liveInfo) {
@@ -372,7 +383,7 @@ router.get('/:id', async (req, res) => {
       const knownCount = Number(counts.channel_known_count || 0);
       const downloadedCount = Number(counts.channel_downloaded_count || 0);
       video.channel_downloaded_count = downloadedCount;
-      video.channel_video_count = await ensureChannelVideoCount(video.channel_id, knownCount);
+      if (!isLocalOnly()) video.channel_video_count = await ensureChannelVideoCount(video.channel_id, knownCount);
       if (!video.channel_video_count) {
         video.channel_video_count = Number(counts.channel_video_count || 0);
       }
@@ -380,6 +391,9 @@ router.get('/:id', async (req, res) => {
 
     // Record last_watched_at immediately when video is opened
     try {
+      if (video.channel_id) {
+        db.prepare('INSERT OR IGNORE INTO channels (id, title, avatar_url) VALUES (?, ?, ?)').run(video.channel_id, video.channel_title || video.channel_id, video.channel_avatar || '');
+      }
       db.prepare(`
         INSERT INTO videos (
           id, channel_id, channel_title, title, description, duration, duration_string,
@@ -423,6 +437,17 @@ router.get('/:id', async (req, res) => {
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// GET everything the player needs to read a video that is not on the disk
+router.get('/:id/stream-info', async (req, res) => {
+  if (!isYouTubeVideoId(req.params.id)) return res.status(400).json({ error: 'Identifiant invalide' });
+  if (isLocalOnly()) return res.status(403).json({ error: 'Mode local' });
+  try {
+    res.json(await streamInfo(req.params.id, req.query.fresh === '1'));
+  } catch (err: any) {
+    res.status(502).json({ error: err.message });
   }
 });
 

@@ -490,6 +490,26 @@ export async function getChannelVideos(channelUrlOrHandle: string, startIndex = 
   }
 }
 
+/** Raw metadata with playable formats. The default client comes first because it is the one that lists HLS. */
+export async function readVideoJson(videoId: string): Promise<any> {
+  if (!isYouTubeVideoId(videoId)) throw new Error('Identifiant YouTube invalide');
+  const base = ['--dump-single-json', '--no-warnings', '--skip-download', '--no-playlist', '--cache-dir', ytdlpCacheDir()];
+  const attempts = hasCookies() ? [[], cookieArgs()] : [[]];
+  let lastError = 'Impossible de lire cette vidéo';
+  for (const cookies of attempts) {
+    const { stdout, stderr, code } = await runYtDlp(
+      [...base, ...jsRuntimeArgs(), ...cookies, `https://www.youtube.com/watch?v=${videoId}`],
+      60000,
+    );
+    if (code === 0 && stdout) {
+      const json = JSON.parse(stdout);
+      if ((json.formats || []).some((format: any) => format?.protocol === 'm3u8_native')) return json;
+      lastError = 'Aucun flux lisible pour cette vidéo';
+    } else if (stderr) lastError = lastUsefulError(stderr);
+  }
+  throw new Error(lastError);
+}
+
 export async function getVideoDetails(videoUrlOrId: string): Promise<any> {
   const idOrUrl = videoUrlOrId.trim();
   const url = looksLikeUrl(idOrUrl)

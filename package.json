@@ -21,7 +21,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:version": "node scripts/check-version.mjs",
     "start": "node dist/server/index.js",
-    "test": "tsx --test server/src/db/database.test.ts server/src/db/schema.test.ts server/src/utils/youtube.test.ts server/src/utils/paths.test.ts server/src/utils/innertube.test.ts server/src/utils/remoteImages.test.ts server/src/utils/ytdlpDownload.test.ts"
+    "test": "tsx --test server/src/db/database.test.ts server/src/db/schema.test.ts server/src/utils/youtube.test.ts server/src/utils/paths.test.ts server/src/utils/innertube.test.ts server/src/utils/remoteImages.test.ts server/src/utils/ytdlpDownload.test.ts server/src/utils/hls.test.ts server/src/utils/feedRules.test.ts server/src/services/feeds.test.ts"
   },
   "keywords": [
     "youtube",

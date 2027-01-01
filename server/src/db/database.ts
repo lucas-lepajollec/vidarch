@@ -155,6 +155,59 @@ export function initDatabase() {
     );
   `);
 
+  // Personal feeds. The tables are additive, an older image simply ignores them.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS feeds (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT '',
+      goal TEXT NOT NULL DEFAULT '',
+      channels TEXT NOT NULL DEFAULT '[]',
+      videos TEXT NOT NULL DEFAULT '[]',
+      want TEXT NOT NULL DEFAULT '',
+      avoid TEXT NOT NULL DEFAULT '',
+      min_minutes INTEGER NOT NULL DEFAULT 0,
+      level TEXT NOT NULL DEFAULT 'normal',
+      discovery INTEGER NOT NULL DEFAULT 2,
+      daily_limit INTEGER NOT NULL DEFAULT 0,
+      weight INTEGER NOT NULL DEFAULT 50,
+      refreshed_at TEXT,
+      asked_at TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS feed_items (
+      feed_id TEXT NOT NULL,
+      video_id TEXT NOT NULL,
+      channel_id TEXT,
+      channel_title TEXT,
+      channel_avatar TEXT,
+      title TEXT NOT NULL,
+      duration INTEGER DEFAULT 0,
+      upload_date TEXT,
+      view_count INTEGER DEFAULT 0,
+      score REAL NOT NULL DEFAULT 0,
+      reason TEXT,
+      rejected TEXT,
+      shown INTEGER NOT NULL DEFAULT 0,
+      expanded INTEGER NOT NULL DEFAULT 0,
+      picked_on TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY (feed_id, video_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_feed_items_video ON feed_items(video_id);
+    CREATE INDEX IF NOT EXISTS idx_feed_items_channel ON feed_items(channel_id);
+    CREATE TABLE IF NOT EXISTS feed_feedback (
+      video_id TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      feed_id TEXT,
+      channel_id TEXT,
+      channel_title TEXT,
+      title TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    INSERT OR IGNORE INTO feeds (id, level, discovery) VALUES ('auto', 'soft', 4);
+  `);
+
   // 7. Settings table
   db.exec(`
     CREATE TABLE IF NOT EXISTS settings (

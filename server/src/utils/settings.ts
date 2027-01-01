@@ -23,6 +23,11 @@ export function getConcurrentDownloads(): number {
   return Math.max(1, Math.min(4, n));
 }
 
+export function getStreamMaxHeight(): number {
+  const n = parseInt(getSetting('stream_max_height', '1080'), 10);
+  return [480, 720, 1080, 1440, 2160].includes(n) ? n : 1080;
+}
+
 export type UiLanguage = 'en' | 'fr' | 'es' | 'de';
 
 export function getUiLanguage(): UiLanguage {
