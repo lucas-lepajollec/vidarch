@@ -1366,6 +1366,13 @@ const extraEn: Dict = {
   'settings.streamFallbackHint': 'Switches to the official YouTube player if the stream fails.',
   'settings.downloadLiked': 'Download what I like',
   'settings.downloadLikedHint': 'Liking a video adds it to the download queue.',
+  'install.title': 'Application',
+  'install.action': 'Install the app',
+  'install.button': 'Install',
+  'install.ready': 'VidArch opens in its own window, with its icon on your device.',
+  'install.ios': 'In Safari, open the Share menu, then choose “Add to Home Screen”.',
+  'install.insecure': 'The browser only installs apps served over HTTPS. Open VidArch through its HTTPS address.',
+  'install.manual': 'Open the browser menu, then choose “Install” or “Add to Home screen”.',
 };
 
 const extraFr: Dict = {
@@ -1954,6 +1961,13 @@ const extraFr: Dict = {
   'settings.streamFallbackHint': 'Passe au lecteur YouTube officiel si le flux ne répond pas.',
   'settings.downloadLiked': 'Télécharger ce que j’aime',
   'settings.downloadLikedHint': 'Un J’aime ajoute la vidéo à la file de téléchargement.',
+  'install.title': 'Application',
+  'install.action': 'Installer l’application',
+  'install.button': 'Installer',
+  'install.ready': 'VidArch s’ouvre dans sa propre fenêtre, avec son icône sur votre appareil.',
+  'install.ios': 'Dans Safari, ouvrez le menu Partager, puis choisissez « Sur l’écran d’accueil ».',
+  'install.insecure': 'Le navigateur n’installe que les applications en HTTPS. Ouvrez VidArch par son adresse HTTPS.',
+  'install.manual': 'Ouvrez le menu du navigateur, puis choisissez « Installer » ou « Ajouter à l’écran d’accueil ».',
 };
 
 const extraEs: Dict = {
@@ -2542,6 +2556,13 @@ const extraEs: Dict = {
   'settings.streamFallbackHint': 'Cambia al reproductor oficial de YouTube si falla la transmisión.',
   'settings.downloadLiked': 'Descargar lo que me gusta',
   'settings.downloadLikedHint': 'Un «Me gusta» añade el vídeo a la cola de descargas.',
+  'install.title': 'Aplicación',
+  'install.action': 'Instalar la aplicación',
+  'install.button': 'Instalar',
+  'install.ready': 'VidArch se abre en su propia ventana, con su icono en tu dispositivo.',
+  'install.ios': 'En Safari, abre el menú Compartir y elige «Añadir a pantalla de inicio».',
+  'install.insecure': 'El navegador solo instala aplicaciones con HTTPS. Abre VidArch con su dirección HTTPS.',
+  'install.manual': 'Abre el menú del navegador y elige «Instalar» o «Añadir a pantalla de inicio».',
 };
 
 const extraDe: Dict = {
@@ -3130,6 +3151,13 @@ const extraDe: Dict = {
   'settings.streamFallbackHint': 'Wechselt zum offiziellen YouTube-Player, wenn der Stream ausfällt.',
   'settings.downloadLiked': 'Herunterladen, was mir gefällt',
   'settings.downloadLikedHint': 'Ein „Gefällt mir“ fügt das Video der Downloadliste hinzu.',
+  'install.title': 'App',
+  'install.action': 'App installieren',
+  'install.button': 'Installieren',
+  'install.ready': 'VidArch öffnet sich in einem eigenen Fenster, mit Symbol auf deinem Gerät.',
+  'install.ios': 'Öffne in Safari das Teilen-Menü und wähle „Zum Home-Bildschirm“.',
+  'install.insecure': 'Der Browser installiert nur Apps über HTTPS. Öffne VidArch über die HTTPS-Adresse.',
+  'install.manual': 'Öffne das Browsermenü und wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“.',
 };
 
 export const messages: Record<UiLanguage, Dict> = {

@@ -199,7 +199,13 @@ for (const p of possibleDistPaths) {
 
 if (clientDistPath) {
   console.log(`Serving static client from: ${clientDistPath}`);
-  app.use(express.static(clientDistPath));
+  app.use(express.static(clientDistPath, {
+    setHeaders: (res, file) => {
+      // Hashed files never change. The worker must always be checked, or an old one could linger.
+      if (file.startsWith(path.join(clientDistPath, 'assets') + path.sep)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      else if (path.basename(file) === 'sw.js') res.setHeader('Cache-Control', 'no-cache');
+    },
+  }));
   app.use((req, res, next) => {
     if (!req.path.startsWith('/api') && !req.path.startsWith('/media')) {
       return res.sendFile(path.join(clientDistPath, 'index.html'));

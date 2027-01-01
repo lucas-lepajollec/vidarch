@@ -55,6 +55,7 @@ Home, library, subscriptions, and playback below use locally bundled Blender Ope
 - Local playback with HTTP range requests, seeking, playback speed, theater mode, and picture-in-picture.
 - Playlists, history, creator spaces, banners, avatars, and imported MP4/WebM files.
 - An online/local switch on every page. Local mode sends nothing to YouTube, pauses downloads and keeps feeds working on your own files.
+- Installable on phones and computers, with video links shared straight to it on Android.
 - Optional password lock, constrained paths, request throttling, and security headers.
 
 ## Quick start

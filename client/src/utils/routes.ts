@@ -54,6 +54,14 @@ export function pathToNav(pathname: string, search = ''): NavigationState {
   const params = new URLSearchParams(search);
   const raw = pathname.replace(/\/+$/, '') || '/';
 
+  // A link shared from another app, usually placed in the text.
+  if (raw === '/share') {
+    const shared = ['url', 'text', 'title'].map((name) => params.get(name) || '').join(' ').trim();
+    const video = shared.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|live|embed)\/)([\w-]{11})(?![\w-])/);
+    if (video) return { page: 'watch', videoId: video[1] };
+    return shared ? { page: 'search', query: shared.match(/https?:\/\/\S+/)?.[0] || shared } : { page: 'home' };
+  }
+
   if (raw === '/' || raw === '') {
     const view = params.get('view');
     return {

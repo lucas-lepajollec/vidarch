@@ -4,7 +4,8 @@ import {
   Menu, 
   Settings as SettingsIcon, 
   X, 
-  Download, 
+  Download,
+  MonitorDown,
   Plus, 
   User, 
   ArrowLeft,
@@ -18,6 +19,8 @@ import { VidArchLogo } from '../common/VidArchLogo';
 import { ChannelAvatar } from '../common/ChannelAvatar';
 import { useI18n } from '../../i18n/I18nProvider';
 import { ModeSwitch } from './ModeSwitch';
+import { isDemoMode } from '../../demo/config';
+import { useInstall } from '../../utils/install';
 import { ownerDisplayTitle } from '../../utils/channelTitle';
 import { AnchoredPopover } from '../common/AnchoredPopover';
 
@@ -87,6 +90,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   } = useMyTube();
   const { activeTask } = useDownloadQueue();
   const { t } = useI18n();
+  const { state: installState, install } = useInstall();
+  const [installHelp, setInstallHelp] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState(nav.query || '');
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
@@ -182,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   }, [historyOpen, isMobileSearchOpen]);
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 h-[72px] bg-ground px-2 sm:px-4 flex items-center gap-3 lg:gap-6 select-none">
+    <header className="fixed top-0 inset-x-0 z-50 h-[72px] bg-ground pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] flex items-center gap-3 lg:gap-6 select-none">
       {/* ========================================================================= */}
       {/* MOBILE FULL-SCREEN SEARCH OVERLAY (when active on mobile)                */}
       {/* ========================================================================= */}
@@ -465,6 +470,25 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <Plus className="va-menu-icon" />
               <span>{t('header.import')}</span>
             </button>
+
+            {installState !== 'installed' && !isDemoMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (installState !== 'ready') return setInstallHelp((shown) => !shown);
+                  setAccountOpen(false);
+                  void install();
+                }}
+                aria-expanded={installState === 'ready' ? undefined : installHelp}
+                className="va-menu-item"
+              >
+                <MonitorDown className="va-menu-icon" />
+                <span>
+                  {t('install.action')}
+                  {installHelp && installState !== 'ready' && <span className="va-menu-hint">{t(`install.${installState}`)}</span>}
+                </span>
+              </button>
+            )}
 
             {!localOnly && scanEnabled && (
               <button
