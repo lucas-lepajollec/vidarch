@@ -13,6 +13,11 @@ export function isLocalOnly(): boolean {
   return getSetting('local_only', 'false') === 'true';
 }
 
+/** Called where requests leave the server, so that local mode holds whatever the route. */
+export function assertOnline(): void {
+  if (isLocalOnly()) throw new Error('Mode local : aucune connexion à YouTube.');
+}
+
 export function isScanEnabled(): boolean {
   return getSetting('scan_enabled', 'true') !== 'false';
 }

@@ -20,7 +20,7 @@
 
 ## Overview
 
-VidArch keeps familiar video-discovery patterns while adding a durable local layer. Browse subscriptions and online results, choose what matters, follow downloads, and return later from a private library backed by ordinary files and SQLite.
+VidArch keeps familiar video-discovery patterns while adding a durable local layer. Browse feeds you build yourself, watch online without saving anything, download what matters, and return later from a private library backed by ordinary files and SQLite.
 
 It remains one product across online and local use: discovery becomes download, download becomes archived media, and archived media stays browsable when network-dependent features are unavailable.
 
@@ -33,20 +33,28 @@ Home, library, subscriptions, and playback below use locally bundled Blender Ope
 | Filter archived files, inspect disk usage, and keep channel spaces on the server. | Follow a creator space and move between downloaded and discoverable titles. |
 | <img src="docs/assets/screenshots/vidarch-demo-library.png" alt="VidArch permanent local video library" width="640" /> | <img src="docs/assets/screenshots/vidarch-demo-subscriptions.png" alt="VidArch subscriptions with a Blender Open Movies demo channel" width="640" /> |
 
-| Local playback | Settings |
+| Personal feeds | Downloads |
 | --- | --- |
-| Play archived media with seeking, playback speed, and related titles in the same workspace. | Choose the interface language and keep remote discovery optional. |
+| Describe what you want, see what it gives, and read why each video was kept or set aside. | Follow the queue, retry a failure, and keep a history. |
+| <img src="docs/assets/screenshots/vidarch-demo-feed.png" alt="VidArch feed editor with its live preview" width="640" /> | <img src="docs/assets/screenshots/vidarch-demo-downloads.png" alt="VidArch download manager" width="640" /> |
+
+| Playback | Settings |
+| --- | --- |
+| Play archived or online videos with chapters, speed, quality, and the rest of your feed beside them. | Choose between online and local, the player, and its highest automatic quality. |
 | <img src="docs/assets/screenshots/vidarch-demo-watch.png" alt="VidArch watch page for the Big Buck Bunny demo title" width="640" /> | <img src="docs/assets/screenshots/vidarch-demo-settings.png" alt="VidArch settings with English selected" width="640" /> |
 
 ## Highlights
 
+- Home in three views: suggestions from your own feeds, your channels in publication order without an algorithm, and what is on your disk.
+- Personal feeds written as readable recipes: trusted channels, topics you want or avoid, minimum length, strictness, share of discovery and a daily limit. Every suggestion says why it is there, and every video set aside keeps its reason.
+- Online playback without downloading, in the same player: the stream is relayed by your server, up to the quality you choose, with the official YouTube player as a fallback.
 - Unified search across local media, subscriptions, channels, and supported online results.
 - Automatic or on-demand archiving with selectable quality or audio-only output.
 - Download queue, progress, history, and subscription checks.
 - Physical folder view matching files stored under `downloads/`.
 - Local playback with HTTP range requests, seeking, playback speed, theater mode, and picture-in-picture.
 - Playlists, history, creator spaces, banners, avatars, and imported MP4/WebM files.
-- Explicit online/local mode rather than a separate reduced application.
+- An online/local switch on every page. Local mode sends nothing to YouTube, pauses downloads and keeps feeds working on your own files.
 - Optional password lock, constrained paths, request throttling, and security headers.
 
 ## Quick start
@@ -133,6 +141,10 @@ The published image runs as UID/GID `1000:1000`. When replacing `./downloads` wi
 - Keep download targets and media use within applicable law, licenses, terms, and access restrictions.
 
 VidArch applies content-security policy, rate limiting, path confinement, restricted remote-image handling, and optional password sessions. These controls reduce risk; they do not make an internet-exposed personal media server maintenance-free.
+
+Feeds are computed on your server from your library, subscriptions, likes and feedback. No account is used, and nothing about your taste leaves it. VidArch asks YouTube for public data only: search results, neighbouring videos and channel feeds.
+
+Online playback relays public streams for the person watching and stores nothing. It depends on `yt-dlp` and can stop working when the source changes.
 
 VidArch is independent and is not affiliated with, endorsed by, or sponsored by Google LLC or YouTube LLC. The presence of a technical download path does not grant permission to copy or redistribute content.
 

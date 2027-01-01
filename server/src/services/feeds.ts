@@ -148,9 +148,25 @@ function fromCatalog(row: any): FoundVideo {
   };
 }
 
+let uploadsCheckedAt = 0;
+
+/**
+ * Channel listings carry no dates. The public channel feeds do, so they order "My channels" and feed the automatic feed.
+ * Missing videos are left to the scanner, which decides on automatic downloads when it first sees them.
+ */
+export async function followedUploads(force = false): Promise<FoundVideo[]> {
+  if (isLocalOnly() || (!force && Date.now() - uploadsCheckedAt < 20 * 60000)) return [];
+  uploadsCheckedAt = Date.now();
+  const channels = db.prepare(`SELECT channel_id AS id FROM subscriptions WHERE channel_id LIKE 'UC%' LIMIT 150`).all() as Array<{ id: string }>;
+  const uploads = (await settle(channels.map((channel) => () => channelUploads(channel.id)), 8)).flat();
+  const date = db.prepare(`UPDATE videos SET upload_date = ? WHERE id = ? AND IFNULL(upload_date, '') = ''`);
+  db.transaction(() => { for (const video of uploads) if (video.uploadDate) date.run(video.uploadDate, video.id); })();
+  return uploads;
+}
+
 interface Seed { id: string; label: string }
 
-function seedsOf(feed: FeedInput, auto: boolean): { followed: FoundVideo[]; seeds: Seed[] } {
+async function seedsOf(feed: FeedInput, auto: boolean): Promise<{ followed: FoundVideo[]; seeds: Seed[] }> {
   const title = db.prepare('SELECT title FROM videos WHERE id = ?');
   const seeds: Seed[] = feed.videos.map((id) => ({ id, label: (title.get(id) as { title: string } | undefined)?.title || '' }));
   if (!auto) return { followed: [], seeds };
@@ -170,6 +186,9 @@ function seedsOf(feed: FeedInput, auto: boolean): { followed: FoundVideo[]; seed
     SELECT v.* FROM videos v JOIN subscriptions s ON s.channel_id = v.channel_id
     WHERE v.upload_date != '' ORDER BY v.upload_date DESC LIMIT 60
   `).all() as any[]).map(fromCatalog);
+  const uploads = await followedUploads(true);
+  followed.push(...uploads);
+  if (seeds.length < 4) seeds.push(...uploads.filter((video) => !video.short).slice(0, 4).map((video) => ({ id: video.id, label: video.title })));
   return { followed, seeds };
 }
 
@@ -203,7 +222,7 @@ async function gather(feed: FeedInput, options: { auto?: boolean; extraSeeds?: S
   };
 
   const extending = !!options.extraSeeds;
-  const base = extending ? { followed: [], seeds: options.extraSeeds as Seed[] } : seedsOf(feed, !!options.auto);
+  const base = extending ? { followed: [], seeds: options.extraSeeds as Seed[] } : await seedsOf(feed, !!options.auto);
   for (const video of base.followed) add(video).followed = true;
 
   const seeds = [...base.seeds];
@@ -214,7 +233,12 @@ async function gather(feed: FeedInput, options: { auto?: boolean; extraSeeds?: S
       seeds.push(...videos.filter((video) => !video.short).slice(0, 2).map((video) => ({ id: video.id, label: channel.title || video.channelTitle })));
     }
     const searches = await settle(splitTerms(feed.want).slice(0, 5).map((term) => async () => ({ term, videos: await searchVideos(term) })));
-    for (const { term, videos } of searches) for (const video of videos) add(video).topic ||= term;
+    for (const { term, videos } of searches) {
+      for (const video of videos) {
+        const entry = add(video);
+        if (!entry.topic || (term.includes(' ') && !entry.topic.includes(' '))) entry.topic = term;
+      }
+    }
   }
 
   const unique = [...new Map(seeds.map((seed) => [seed.id, seed])).values()].slice(0, 12);
@@ -246,14 +270,14 @@ async function gather(feed: FeedInput, options: { auto?: boolean; extraSeeds?: S
       duration: video.duration,
       short: video.short,
       near: entry.near.size,
-      seedChannel: entry.channel || chosen.has(video.channelId),
-      topic: !!entry.topic,
+      seedChannel: entry.channel || entry.followed || chosen.has(video.channelId),
+      topic: entry.topic ? (entry.topic.includes(' ') ? 'phrase' : 'word') : null,
       subscribed: subscribed.has(video.channelId),
       channelTaste: taste.get(video.channelId) || 0,
       ageDays: ageInDays(video.uploadDate),
       timesShown: 0,
     }, rules);
-    const reason: Reason = entry.channel ? { kind: 'channel', label: video.channelTitle }
+    const reason: Reason = entry.channel || chosen.has(video.channelId) ? { kind: 'channel', label: video.channelTitle }
       : entry.topic ? { kind: 'topic', label: entry.topic }
       : entry.followed || subscribed.has(video.channelId) ? { kind: 'followed', label: video.channelTitle }
       : { kind: 'near', label: [...entry.near.values()].find(Boolean) || '' };
@@ -447,6 +471,19 @@ export async function nextVideos(feedId: string, seenIds: string[], limit: numbe
   return { videos: page, done: page.length === 0 };
 }
 
+/** What YouTube places next to a video, minus what the viewer refuses. */
+export async function nearVideos(videoId: string) {
+  if (isLocalOnly()) return [];
+  const auto = getFeed(AUTO_FEED) as Feed;
+  const items = (await gather({ ...auto, level: 'soft' }, { extraSeeds: [{ id: videoId, label: '' }], pages: 2 })).filter((item) => !item.rejected).slice(0, 16);
+  const local = db.prepare('SELECT is_downloaded, watch_progress, liked, local_thumbnail_path FROM videos WHERE id = ?');
+  return items.map((item) => ({
+    id: item.id, title: item.title, channel_id: item.channelId, channel_title: item.channelTitle, channel_avatar: item.channelAvatar,
+    duration: item.duration, duration_string: item.duration ? formatDuration(item.duration) : '', upload_date: item.uploadDate,
+    view_count: item.viewCount, is_downloaded: 0, watch_progress: 0, is_watched: 0, liked: 0, ...(local.get(item.id) as object | undefined),
+  }));
+}
+
 export async function previewFeed(input: FeedInput) {
   if (isLocalOnly()) return { kept: [], rejected: [] };
   const items = await gather(input, { pages: 1 });
@@ -464,7 +501,7 @@ export function rejectedVideos(feedId: string) {
   const where = feedId === 'mix' ? '' : 'AND i.feed_id = ?';
   return (db.prepare(`
     SELECT i.video_id AS id, i.feed_id, i.title, i.channel_title, i.rejected FROM feed_items i
-    WHERE i.rejected IS NOT NULL ${where} ORDER BY i.created_at DESC, i.score DESC LIMIT 100
+    WHERE i.rejected IS NOT NULL ${where} GROUP BY i.video_id ORDER BY MAX(i.created_at) DESC, MAX(i.score) DESC LIMIT 100
   `).all(...(feedId === 'mix' ? [] : [feedId])) as any[]);
 }
 

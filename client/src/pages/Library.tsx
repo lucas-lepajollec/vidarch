@@ -119,14 +119,14 @@ export const Library: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 w-full px-4 sm:px-6 pt-6 pb-8 space-y-5 select-none">
+    <div className="flex-1 w-full px-4 sm:px-6 lg:pl-4 lg:pr-8 pt-2 pb-10 space-y-5 select-none">
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-white/5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
+          <h1 className="va-title flex items-center gap-2">
             <span>{t('library.title')}</span>
           </h1>
-          <p className="text-xs text-[#aaa] mt-0.5">
+          <p className="text-[13px] text-soft mt-0.5">
             {t('library.stats', { count: videos.length, size: formatFileSize(totalSize, locale) || t('common.mb', { n: 0 }) })}
           </p>
         </div>
@@ -135,17 +135,14 @@ export const Library: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           
           {/* Mode Pill Bar */}
-          <div className="flex items-center p-1 bg-[#0f151d] border border-[#24303d] rounded-2xl gap-1">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => {
                 setViewMode('grid');
                 setSelectedFolder(null);
               }}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                viewMode === 'grid'
-                  ? 'bg-[#2a2a2a] text-white shadow font-bold'
-                  : 'text-[#aaa] hover:text-white'
-              }`}
+              aria-pressed={viewMode === 'grid'}
+              className="va-chip"
               title={t('library.grid')}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -154,11 +151,8 @@ export const Library: React.FC = () => {
 
             <button
               onClick={() => setViewMode('folders')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                viewMode === 'folders'
-                  ? 'bg-[#2a2a2a] text-white shadow font-bold'
-                  : 'text-[#aaa] hover:text-white'
-              }`}
+              aria-pressed={viewMode === 'folders'}
+              className="va-chip"
               title={t('library.foldersTitle')}
             >
               <Folder className="w-3.5 h-3.5" />
@@ -201,9 +195,9 @@ export const Library: React.FC = () => {
                 value={folderSearchQuery}
                 onChange={(e) => setFolderSearchQuery(e.target.value)}
                 placeholder={t('library.searchFolder')}
-                className="bg-[#0f151d] border border-[#24303d] hover:border-[#444] focus:border-white text-xs text-white rounded-xl pl-8 pr-3.5 py-2 outline-none transition w-44 sm:w-56"
+                className="h-11 w-44 sm:w-60 pl-10 pr-4 rounded-full bg-surface text-sm text-ink placeholder-soft"
               />
-              <Search className="w-3.5 h-3.5 text-[#aaa] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-soft absolute left-4 top-1/2 -translate-y-1/2" />
             </div>
           )}
 
@@ -216,20 +210,20 @@ export const Library: React.FC = () => {
       {viewMode === 'grid' && (
         <>
           {filteredVideos.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-6 sm:gap-y-8">
+            <div className="va-grid">
               {filteredVideos.map((video) => (
-                <VideoCard key={video.id} video={video} showFileSize hideProgress hideMeta onDelete={loadLibraryVideos} />
+                <VideoCard key={video.id} video={video} showFileSize onDelete={loadLibraryVideos} />
               ))}
             </div>
           )}
 
           {filteredVideos.length === 0 && !isLoading && (
             <div className="py-20 text-center max-w-md mx-auto space-y-3">
-              <div className="w-16 h-16 rounded-full bg-[#18212c] flex items-center justify-center text-[#aaa] mx-auto">
+              <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center text-soft mx-auto">
                 <HardDrive className="w-8 h-8" />
               </div>
               <h3 className="font-bold text-base text-white">{t('library.emptyTitle')}</h3>
-              <p className="text-xs text-[#aaa]">
+              <p className="text-[13px] text-soft">
                 {localOnly ? t('library.emptyBodyLocal') : t('library.emptyBody')}
               </p>
             </div>
@@ -258,7 +252,7 @@ export const Library: React.FC = () => {
                       className="group cursor-pointer flex flex-col select-none"
                     >
                       {/* Top: 16:9 Cover Thumbnail with YouTube Playlist Style Overlay */}
-                      <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-[#0e151d]">
+                      <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-surface">
                         {latestVideo ? (
                           <MediaThumb
                             video={latestVideo}
@@ -266,11 +260,11 @@ export const Library: React.FC = () => {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="relative w-full h-full bg-[#171717]">
+                          <div className="relative w-full h-full bg-surface">
                             <div className="absolute inset-0 bg-gradient-to-b from-white/[0.04] to-transparent" />
                             <div className="absolute inset-0 flex items-center justify-center">
                               <div className="w-11 h-11 rounded-full bg-white/[0.05] flex items-center justify-center">
-                                <Folder className="w-5 h-5 text-[#5a5a5a]" strokeWidth={1.5} />
+                                <Folder className="w-5 h-5 text-mute" strokeWidth={1.5} />
                               </div>
                             </div>
                           </div>
@@ -279,17 +273,17 @@ export const Library: React.FC = () => {
                         {latestVideo && (
                         <div className="absolute inset-y-0 right-0 w-2/5 bg-gradient-to-l from-black/85 via-black/60 to-transparent flex flex-col items-center justify-center text-white px-2 gap-1 pointer-events-none">
                           <Folder className="w-5 h-5 text-white drop-shadow" />
-                          <span className="text-xs font-black tracking-tight">
+                          <span className="text-[13px] font-black tracking-tight">
                             {folder.videoCount}
                           </span>
-                          <span className="text-[9px] uppercase tracking-wider text-white/80 font-bold">
+                          <span className="text-xs text-white/80 font-bold">
                             {t('library.videos', { count: folder.videoCount })}
                           </span>
                         </div>
                         )}
 
                         {folder.folderSize > 0 && (
-                          <span className="absolute top-1.5 left-1.5 bg-black/70 backdrop-blur-md text-[#aaa] text-[10px] font-medium px-2 py-0.5 rounded-full pointer-events-none">
+                          <span className="absolute top-1.5 left-1.5 bg-black/70 text-soft text-xs font-medium px-2 py-0.5 rounded-full pointer-events-none">
                             {formatFileSize(folder.folderSize, locale)}
                           </span>
                         )}
@@ -297,7 +291,7 @@ export const Library: React.FC = () => {
 
                       {/* Bottom Info Row (Channel Avatar + Title + Path) */}
                       <div className="flex items-start gap-3 mt-3 px-0.5">
-                        <div className="w-9 h-9 rounded-full bg-[#18212c] flex items-center justify-center flex-shrink-0 overflow-hidden border border-white/10 mt-0.5">
+                        <div className="w-9 h-9 rounded-full bg-raise flex items-center justify-center flex-shrink-0 overflow-hidden border border-white/10 mt-0.5">
                           {folder.channelAvatar ? (
                             <ChannelAvatar
                               channelId={folder.videos.find((v) => v.channel_id)?.channel_id}
@@ -307,18 +301,18 @@ export const Library: React.FC = () => {
                               textClassName="text-lg"
                             />
                           ) : (
-                            <Folder className="w-4 h-4 text-[#ff5a67]" />
+                            <Folder className="w-4 h-4 text-brand" />
                           )}
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-sm text-white group-hover:text-[#73c7e8] transition truncate">
+                          <h3 className="font-bold text-sm text-white group-hover:text-ink transition truncate">
                             {folder.folderName}
                           </h3>
-                          <div className="text-[11px] text-[#aaa] flex items-center gap-1.5 mt-0.5">
+                          <div className="text-xs text-soft flex items-center gap-1.5 mt-0.5">
                             <span>{t('library.videos', { count: folder.videoCount })}</span>
                           </div>
-                          <span className="text-[10px] text-[#657383] font-mono block truncate mt-0.5">
+                          <span className="text-xs text-mute block truncate mt-0.5">
                             downloads/{folder.folderName}/
                           </span>
                         </div>
@@ -330,11 +324,11 @@ export const Library: React.FC = () => {
 
               {filteredFolders.length === 0 && !isLoadingFolders && (
                 <div className="py-20 text-center max-w-md mx-auto space-y-3">
-                  <div className="w-16 h-16 rounded-full bg-[#18212c] flex items-center justify-center text-[#aaa] mx-auto">
+                  <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center text-soft mx-auto">
                     <Folder className="w-8 h-8" />
                   </div>
                   <h3 className="font-bold text-base text-white">{t('library.noFolder')}</h3>
-                  <p className="text-xs text-[#aaa]">
+                  <p className="text-[13px] text-soft">
                     {t('library.noFolderBody')}
                   </p>
                 </div>
@@ -347,18 +341,18 @@ export const Library: React.FC = () => {
             <div className="space-y-6 animate-in fade-in duration-150">
               
               {/* Folder Navigation Breadcrumb Header */}
-              <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-[#0f151d] border border-[#18212c] rounded-3xl">
+              <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-surface border border-raise rounded-3xl">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => setSelectedFolder(null)}
-                    className="p-2.5 rounded-full bg-[#18212c] hover:bg-[#23303e] text-white transition cursor-pointer flex-shrink-0 flex items-center justify-center"
+                    className="p-2.5 rounded-full bg-raise hover:bg-hover text-white transition cursor-pointer flex-shrink-0 flex items-center justify-center"
                     title={t('library.backFolders')}
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
 
                   {/* Channel avatar or folder badge */}
-                  <div className="w-10 h-10 rounded-2xl bg-[#222] border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bg-raise border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
                     {currentFolderData?.channelAvatar ? (
                       <ChannelAvatar
                         channelId={currentFolderData.videos.find((v) => v.channel_id)?.channel_id}
@@ -367,7 +361,7 @@ export const Library: React.FC = () => {
                         className="w-full h-full rounded-2xl"
                       />
                     ) : (
-                      <FolderOpen className="w-5 h-5 text-[#ff5a67]" />
+                      <FolderOpen className="w-5 h-5 text-brand" />
                     )}
                   </div>
 
@@ -376,11 +370,11 @@ export const Library: React.FC = () => {
                       <h2 className="text-lg font-bold text-white truncate">
                         {currentFolderData?.folderName}
                       </h2>
-                      <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-white font-semibold">
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-white font-semibold">
                         {t('library.videos', { count: currentFolderData?.videoCount || 0 })}
                       </span>
                     </div>
-                    <span className="text-xs text-[#aaa] font-mono block truncate mt-0.5">
+                    <span className="text-[13px] text-soft block truncate mt-0.5">
                       downloads/{currentFolderData?.folderName}/ • {formatFileSize(currentFolderData?.folderSize || 0, locale) || t('common.mb', { n: 0 })}
                     </span>
                   </div>
@@ -389,7 +383,7 @@ export const Library: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setSelectedFolder(null)}
-                    className="text-xs font-semibold text-[#aaa] hover:text-white px-4 py-2 rounded-xl hover:bg-white/5 transition cursor-pointer"
+                    className="text-[13px] font-semibold text-soft hover:text-white px-4 py-2 rounded-xl hover:bg-white/5 transition cursor-pointer"
                   >
                     {t('library.backFolders')}
                   </button>
@@ -398,7 +392,7 @@ export const Library: React.FC = () => {
 
               {/* Videos Grid inside this Folder (Standard Responsive 4-Column Layout) */}
               {currentFolderData && currentFolderData.videos.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-6 sm:gap-y-8">
+                <div className="va-grid">
                   {currentFolderData.videos.map((video) => (
                     <VideoCard 
                       key={video.id} 
@@ -416,9 +410,9 @@ export const Library: React.FC = () => {
               ) : (
                 <div className="py-24 flex flex-col items-center text-center">
                   <div className="w-14 h-14 rounded-full bg-white/[0.04] flex items-center justify-center mb-4">
-                    <FolderOpen className="w-6 h-6 text-[#555]" strokeWidth={1.5} />
+                    <FolderOpen className="w-6 h-6 text-mute" strokeWidth={1.5} />
                   </div>
-                  <p className="text-sm text-[#aaa]">{t('library.emptyFolder')}</p>
+                  <p className="text-sm text-soft">{t('library.emptyFolder')}</p>
                 </div>
               )}
 

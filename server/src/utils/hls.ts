@@ -47,12 +47,25 @@ export function rewritePlaylist(text: string, sign: (url: string) => string = si
     .join('\n');
 }
 
+const QUALITIES = [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320];
+
+/** Wide films are shorter than their usual name: 1920×804 is still the 1080p version. */
+export function qualityOf(width: number, height: number): number {
+  const size = width >= height ? Math.max(height, (width * 9) / 16) : width;
+  return QUALITIES.reduce((best, quality) => (Math.abs(quality - size) < Math.abs(best - size) ? quality : best));
+}
+
 interface Variant {
   info: string;
   url: string;
   height: number;
   bandwidth: number;
   avc: boolean;
+}
+
+function readQuality(line: string): number {
+  const match = line.match(/RESOLUTION=(\d+)x(\d+)/);
+  return match ? qualityOf(Number(match[1]), Number(match[2])) : 0;
 }
 
 function readVariants(lines: string[]): Variant[] {
@@ -64,7 +77,7 @@ function readVariants(lines: string[]): Variant[] {
     variants.push({
       info: lines[i],
       url,
-      height: Number(lines[i].match(/RESOLUTION=\d+x(\d+)/)?.[1]) || 0,
+      height: readQuality(lines[i]),
       bandwidth: Number(lines[i].match(/[:,]BANDWIDTH=(\d+)/)?.[1]) || 0,
       avc: /avc1/i.test(lines[i]),
     });
@@ -72,7 +85,7 @@ function readVariants(lines: string[]): Variant[] {
   return variants;
 }
 
-/** One variant per height, H.264 first because every browser plays it, and nothing above the cap. */
+/** One variant per quality, H.264 first because every browser plays it, and nothing above the cap. */
 export function selectVariants(text: string, maxHeight: number): { playlist: string; heights: number[] } {
   const lines = text.split(/\r?\n/);
   const best = new Map<number, Variant>();

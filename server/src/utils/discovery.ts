@@ -1,3 +1,4 @@
+import { assertOnline } from './settings.js';
 import { isYouTubeVideoId } from './youtube.js';
 
 const INNERTUBE_URL = 'https://www.youtube.com/youtubei/v1';
@@ -141,6 +142,7 @@ export function parseChannelRss(xml: string, channelId: string): FoundVideo[] {
 }
 
 async function call(endpoint: 'next' | 'search', body: Record<string, unknown>): Promise<any> {
+  assertOnline();
   const res = await fetch(`${INNERTUBE_URL}/${endpoint}?prettyPrint=false`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
@@ -172,6 +174,7 @@ export async function searchVideos(query: string): Promise<FoundVideo[]> {
 
 export async function channelUploads(channelId: string): Promise<FoundVideo[]> {
   if (!/^UC[\w-]{22}$/.test(channelId)) return [];
+  assertOnline();
   const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, { signal: AbortSignal.timeout(12000) });
   if (!res.ok) return [];
   return parseChannelRss(await res.text(), channelId);

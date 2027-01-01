@@ -32,7 +32,10 @@ export const ImportModal: React.FC = () => {
   } = useMyTube();
   const { t } = useI18n();
   
-  const [activeTab, setActiveTab] = useState<'url' | 'file'>('url');
+  const [chosenTab, setActiveTab] = useState<'url' | 'file'>('url');
+  // Links need YouTube, so local mode only imports files.
+  const filesOnly = localOnly && !isDemoMode;
+  const activeTab = filesOnly ? 'file' : chosenTab;
   
   // URL Tab State
   const [urlInput, setUrlInput] = useState('');
@@ -276,40 +279,40 @@ export const ImportModal: React.FC = () => {
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-300"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-300"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isUploading) closeImportModal();
       }}
     >
-      <div className="w-full max-w-xl bg-[#111821] border border-[#23303e] rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-[#f4f7fb]">
+      <div className="w-full max-w-xl bg-surface border border-hover rounded-3xl flex flex-col max-h-[90vh] overflow-hidden text-ink">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#24303d]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-raise">
           <div>
             <h2 className="text-lg font-bold text-white tracking-tight">
               {t('import.title')}
             </h2>
-            <p className="text-xs text-[#aaa] mt-0.5">
+            <p className="text-[13px] text-soft mt-0.5">
               {localOnly ? t('import.subtitleLocal') : t('import.subtitle')}
             </p>
           </div>
           <button
             onClick={closeImportModal}
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-[#aaa] hover:text-white flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-soft hover:text-white flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Selector (YouTube Studio Pill Bar) */}
-        <div className="px-6 pt-4 pb-2">
-          <div className="flex items-center p-1 bg-[#0d131b] border border-[#24303d] rounded-2xl gap-1">
+        <div className={`px-6 pt-4 pb-2 ${filesOnly ? 'hidden' : ''}`}>
+          <div className="flex items-center p-1 bg-ground rounded-2xl gap-1">
             <button
               onClick={() => setActiveTab('url')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                activeTab === 'url'
-                  ? 'bg-[#2a2a2a] text-white shadow font-bold'
-                  : 'text-[#aaa] hover:text-white'
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-[13px] font-semibold transition cursor-pointer ${
+ activeTab === 'url'
+                  ? 'bg-raise text-white  font-bold'
+                  : 'text-soft hover:text-white'
               }`}
             >
               <Link className="w-3.5 h-3.5" />
@@ -318,10 +321,10 @@ export const ImportModal: React.FC = () => {
 
             {!isDemoMode && <button
               onClick={() => setActiveTab('file')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                activeTab === 'file'
-                  ? 'bg-[#2a2a2a] text-white shadow font-bold'
-                  : 'text-[#aaa] hover:text-white'
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-[13px] font-semibold transition cursor-pointer ${
+ activeTab === 'file'
+                  ? 'bg-raise text-white  font-bold'
+                  : 'text-soft hover:text-white'
               }`}
             >
               <UploadCloud className="w-3.5 h-3.5" />
@@ -339,7 +342,7 @@ export const ImportModal: React.FC = () => {
           {activeTab === 'url' && (
             <div className="space-y-4">
               <form onSubmit={handleInspectUrl} className="space-y-2">
-                <label className="block text-xs font-semibold text-[#aaa]">
+                <label className="block text-[13px] font-semibold text-soft">
                   {t('import.urlLabel')}
                 </label>
                 <div className="flex items-center gap-2">
@@ -348,12 +351,12 @@ export const ImportModal: React.FC = () => {
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                     placeholder={localOnly ? t('import.urlPlaceholderLocal') : t('import.urlPlaceholder')}
-                    className="flex-1 bg-[#0c1118] border border-[#23303e] focus:border-white text-white text-xs rounded-xl px-4 py-3 outline-none transition"
+                    className="flex-1 bg-surface border border-hover focus:border-white text-white text-[13px] rounded-xl px-4 py-3 outline-none transition"
                   />
                   <button
                     type="submit"
                     disabled={isInspectingUrl || !urlInput.trim()}
-                    className="bg-white hover:bg-white/90 text-black text-xs font-bold px-5 py-3 rounded-xl transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50 shadow"
+                    className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-5 py-3 rounded-xl transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50 "
                   >
                     {isInspectingUrl ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>{t('import.inspectBtn')}</span>}
                   </button>
@@ -361,7 +364,7 @@ export const ImportModal: React.FC = () => {
               </form>
 
               {urlError && (
-                <div className="p-3.5 bg-red-500/10 border border-red-500/20 rounded-2xl text-xs text-red-400 flex items-center gap-2.5">
+                <div className="p-3.5 bg-red-500/10 border border-red-500/20 rounded-2xl text-[13px] text-red-400 flex items-center gap-2.5">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{urlError}</span>
                 </div>
@@ -369,31 +372,31 @@ export const ImportModal: React.FC = () => {
 
               {/* Inspected Preview: VIDEO */}
               {inspectedData?.type === 'video' && inspectedData.video && (
-                <div className="p-4 bg-[#0d131b] border border-[#333] rounded-2xl space-y-4 animate-in fade-in duration-150">
+                <div className="p-4 bg-surface border border-raise rounded-2xl space-y-4 animate-in fade-in duration-150">
                   <div className="flex gap-3.5">
-                    <div className="relative w-36 aspect-video rounded-xl overflow-hidden bg-[#18212c] flex-shrink-0 shadow-md">
+                    <div className="relative w-36 aspect-video rounded-xl overflow-hidden bg-raise flex-shrink-0 ">
                       <MediaThumb
                         video={{ id: inspectedData.video.id, thumbnailUrl: inspectedData.video.thumbnailUrl }}
                         alt={inspectedData.video.title}
                         className="w-full h-full object-cover"
                       />
                       {inspectedData.video.durationString && (
-                        <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                        <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-xs font-bold px-1.5 py-0.5 rounded">
                           {inspectedData.video.durationString}
                         </span>
                       )}
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col justify-center">
-                      <span className="text-[10px] font-semibold text-[#73c7e8] uppercase tracking-wider block">{t('import.ytVideo')}</span>
-                      <h4 className="font-bold text-xs text-white line-clamp-2 mt-0.5 leading-snug">{inspectedData.video.title}</h4>
-                      <p className="text-xs text-[#aaa] mt-1 truncate">{inspectedData.video.channelTitle}</p>
+                      <span className="text-xs font-semibold text-ink block">{t('import.ytVideo')}</span>
+                      <h4 className="font-bold text-[13px] text-white line-clamp-2 mt-0.5 leading-snug">{inspectedData.video.title}</h4>
+                      <p className="text-[13px] text-soft mt-1 truncate">{inspectedData.video.channelTitle}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end pt-3 border-t border-[#18212c]">
+                  <div className="flex items-center justify-end pt-3 border-t border-raise">
                     <button
                       onClick={handleActionUrl}
-                      className="bg-white hover:bg-white/90 text-black text-xs font-bold px-5 py-2.5 rounded-full transition cursor-pointer flex items-center gap-1.5 shadow"
+                      className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-5 py-2.5 rounded-full transition cursor-pointer flex items-center gap-1.5 "
                     >
                       <DownloadCloud className="w-3.5 h-3.5" />
                       <span>{t('import.downloadArchive')}</span>
@@ -404,9 +407,9 @@ export const ImportModal: React.FC = () => {
 
               {/* Inspected Preview: CHANNEL */}
               {inspectedData?.type === 'channel' && inspectedData.channel && (
-                <div className="p-4 bg-[#0d131b] border border-[#333] rounded-2xl space-y-4 animate-in fade-in duration-150">
+                <div className="p-4 bg-surface border border-raise rounded-2xl space-y-4 animate-in fade-in duration-150">
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-full overflow-hidden bg-[#18212c] flex-shrink-0 shadow-md">
+                    <div className="w-14 h-14 rounded-full overflow-hidden bg-raise flex-shrink-0 ">
                       <ChannelAvatar
                         channelId={inspectedData.channel.id}
                         url={inspectedData.channel.avatarUrl}
@@ -416,19 +419,19 @@ export const ImportModal: React.FC = () => {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider block">{t('import.ytChannel')}</span>
+                      <span className="text-xs font-semibold text-emerald-400 block">{t('import.ytChannel')}</span>
                       <h4 className="font-bold text-sm text-white truncate">{inspectedData.channel.title}</h4>
-                      <p className="text-xs text-[#aaa]">{inspectedData.channel.handle} • {inspectedData.channel.subscriberCount}</p>
+                      <p className="text-[13px] text-soft">{inspectedData.channel.handle} • {inspectedData.channel.subscriberCount}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-[#18212c]">
-                    <label className="flex items-center gap-2 text-xs text-[#aaa] cursor-pointer">
+                  <div className="flex items-center justify-between pt-3 border-t border-raise">
+                    <label className="flex items-center gap-2 text-[13px] text-soft cursor-pointer">
                       <input
                         type="checkbox"
                         checked={autoDownloadChannel}
                         onChange={(e) => setAutoDownloadChannel(e.target.checked)}
-                        className="w-4 h-4 accent-[#ff5a67] rounded"
+                        className="w-4 h-4 accent-brand rounded"
                       />
                       <span>{t('import.autoDownload')}</span>
                     </label>
@@ -436,7 +439,7 @@ export const ImportModal: React.FC = () => {
                     <button
                       onClick={handleActionUrl}
                       disabled={isSubmittingUrl}
-                      className="bg-white hover:bg-white/90 text-black text-xs font-bold px-5 py-2.5 rounded-full transition cursor-pointer flex items-center gap-1.5 shadow"
+                      className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-5 py-2.5 rounded-full transition cursor-pointer flex items-center gap-1.5 "
                     >
                       {isSubmittingUrl ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                       <span>{t('import.subscribeImport')}</span>
@@ -465,34 +468,34 @@ export const ImportModal: React.FC = () => {
                 {!selectedFile ? (
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-[#23303e] hover:border-white/40 bg-[#0d131b] rounded-3xl p-8 flex flex-col items-center justify-center text-center gap-3 cursor-pointer transition group"
+                    className="border-2 border-dashed border-hover hover:border-white/40 bg-surface rounded-3xl p-8 flex flex-col items-center justify-center text-center gap-3 cursor-pointer transition group"
                   >
-                    <div className="w-14 h-14 rounded-full bg-[#18212c] text-white flex items-center justify-center group-hover:scale-105 transition shadow-md">
-                      <UploadCloud className="w-6 h-6 text-[#ff5a67]" />
+                    <div className="w-14 h-14 rounded-full bg-raise text-white flex items-center justify-center group-hover:scale-105 transition ">
+                      <UploadCloud className="w-6 h-6 text-brand" />
                     </div>
                     <div className="space-y-1">
-                      <span className="text-xs font-bold text-white block">{t('import.pickFile')}</span>
-                      <span className="text-[11px] text-[#aaa] block">{t('import.fileHint')}</span>
+                      <span className="text-[13px] font-bold text-white block">{t('import.pickFile')}</span>
+                      <span className="text-xs text-soft block">{t('import.fileHint')}</span>
                     </div>
-                    <span className="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-1.5 rounded-full transition mt-1">
+                    <span className="bg-white/10 hover:bg-white/20 text-white text-[13px] font-semibold px-4 py-1.5 rounded-full transition mt-1">
                       {t('import.browseFiles')}
                     </span>
                   </div>
                 ) : (
-                  <div className="p-4 bg-[#0d131b] border border-[#23303e] rounded-2xl flex items-center justify-between">
+                  <div className="p-4 bg-surface border border-hover rounded-2xl flex items-center justify-between">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#18212c] flex items-center justify-center flex-shrink-0">
-                        <Film className="w-5 h-5 text-[#ff5a67]" />
+                      <div className="w-10 h-10 rounded-xl bg-raise flex items-center justify-center flex-shrink-0">
+                        <Film className="w-5 h-5 text-brand" />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-xs font-bold text-white block truncate">{selectedFile.name}</span>
-                        <span className="text-[11px] text-[#aaa]">{t('common.mb', { n: (selectedFile.size / (1024 * 1024)).toFixed(1) })}</span>
+                        <span className="text-[13px] font-bold text-white block truncate">{selectedFile.name}</span>
+                        <span className="text-xs text-soft">{t('common.mb', { n: (selectedFile.size / (1024 * 1024)).toFixed(1) })}</span>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setSelectedFile(null)}
-                      className="text-xs text-[#aaa] hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/5 transition"
+                      className="text-[13px] text-soft hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/5 transition"
                     >
                       {t('common.change')}
                     </button>
@@ -502,7 +505,7 @@ export const ImportModal: React.FC = () => {
 
               {/* Optional YouTube pairing */}
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-semibold text-[#aaa]">
+                <label className="block text-xs font-semibold text-soft">
                   {t('import.originUrl')}
                 </label>
                 <div className="flex items-center gap-2">
@@ -511,13 +514,13 @@ export const ImportModal: React.FC = () => {
                     value={originalYtUrl}
                     onChange={(e) => setOriginalYtUrl(e.target.value)}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    className="flex-1 bg-[#0c1118] border border-[#23303e] text-white text-xs rounded-xl px-4 py-2.5 outline-none focus:border-white"
+                    className="flex-1 bg-surface border border-hover text-white text-[13px] rounded-xl px-4 py-2.5 outline-none focus:border-white"
                   />
                   <button
                     type="button"
                     onClick={handleFetchYtMetaForFile}
                     disabled={isFetchingYtMeta || !originalYtUrl.trim()}
-                    className="bg-[#2a2a2a] hover:bg-[#23303e] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer disabled:opacity-40"
+                    className="bg-raise hover:bg-hover text-white text-[13px] font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer disabled:opacity-40"
                   >
                     {isFetchingYtMeta ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>{t('import.fillMeta')}</span>}
                   </button>
@@ -527,37 +530,37 @@ export const ImportModal: React.FC = () => {
               {/* Title & Description */}
               <div className="space-y-3 pt-1">
                 <div>
-                  <label className="block text-xs font-semibold text-white mb-1.5">{t('import.videoTitle')}</label>
+                  <label className="block text-[13px] font-semibold text-white mb-1.5">{t('import.videoTitle')}</label>
                   <input
                     type="text"
                     value={customTitle}
                     onChange={(e) => setCustomTitle(e.target.value)}
                     placeholder={t('import.videoTitlePh')}
                     required
-                    className="w-full bg-[#0c1118] border border-[#23303e] text-white text-xs rounded-xl px-4 py-2.5 outline-none focus:border-white"
+                    className="w-full bg-surface border border-hover text-white text-[13px] rounded-xl px-4 py-2.5 outline-none focus:border-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#aaa] mb-1.5">{t('import.description')}</label>
+                  <label className="block text-[13px] font-semibold text-soft mb-1.5">{t('import.description')}</label>
                   <textarea
                     rows={2}
                     value={customDescription}
                     onChange={(e) => setCustomDescription(e.target.value)}
                     placeholder={t('import.descriptionPh')}
-                    className="w-full bg-[#0c1118] border border-[#23303e] text-white text-xs rounded-xl p-3 outline-none focus:border-white"
+                    className="w-full bg-surface border border-hover text-white text-[13px] rounded-xl p-3 outline-none focus:border-white"
                   />
                 </div>
               </div>
 
               {/* Channel Association / Dedicated Space */}
-              <div className="p-4 bg-[#0d131b] border border-[#24303d] rounded-2xl space-y-3">
+              <div className="p-4 bg-surface border border-raise rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">{t('import.destChannel')}</span>
+                  <span className="text-[13px] font-bold text-white">{t('import.destChannel')}</span>
                   <button
                     type="button"
                     onClick={() => setIsCreatingNewChannel(!isCreatingNewChannel)}
-                    className="text-xs font-semibold text-[#73c7e8] hover:underline cursor-pointer"
+                    className="text-[13px] font-semibold text-ink hover:underline cursor-pointer"
                   >
                     {isCreatingNewChannel ? t('import.chooseExisting') : t('import.createSpace')}
                   </button>
@@ -577,7 +580,7 @@ export const ImportModal: React.FC = () => {
                     ))}
                   </select>
                 ) : (
-                  <div className="space-y-2.5 pt-2 border-t border-[#222]">
+                  <div className="space-y-2.5 pt-2 border-t border-raise">
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="text"
@@ -585,14 +588,14 @@ export const ImportModal: React.FC = () => {
                         onChange={(e) => setNewChannelTitle(e.target.value)}
                         placeholder={t('import.spaceName')}
                         required={isCreatingNewChannel}
-                        className="bg-[#1e1e1e] border border-[#23303e] text-white text-xs rounded-xl px-3 py-2 outline-none focus:border-white"
+                        className="bg-surface border border-hover text-white text-[13px] rounded-xl px-3 py-2 outline-none focus:border-white"
                       />
                       <input
                         type="text"
                         value={newChannelHandle}
                         onChange={(e) => setNewChannelHandle(e.target.value)}
                         placeholder={t('import.spaceHandle')}
-                        className="bg-[#1e1e1e] border border-[#23303e] text-white text-xs rounded-xl px-3 py-2 outline-none focus:border-white"
+                        className="bg-surface border border-hover text-white text-[13px] rounded-xl px-3 py-2 outline-none focus:border-white"
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -618,14 +621,14 @@ export const ImportModal: React.FC = () => {
 
               {/* Upload Progress Bar */}
               {isUploading && (
-                <div className="space-y-1.5 p-3 bg-[#0d131b] border border-[#24303d] rounded-2xl">
-                  <div className="flex justify-between text-xs text-[#aaa]">
+                <div className="space-y-1.5 p-3 bg-surface border border-raise rounded-2xl">
+                  <div className="flex justify-between text-[13px] text-soft">
                     <span>{t('import.uploading')}</span>
                     <span className="font-bold text-white">{uploadProgress}%</span>
                   </div>
-                  <div className="w-full h-2 bg-[#18212c] rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-raise rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#ff5a67] transition-all duration-150 rounded-full"
+                      className="h-full bg-brand transition-all duration-150 rounded-full"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -633,14 +636,14 @@ export const ImportModal: React.FC = () => {
               )}
 
               {uploadError && (
-                <div className="p-3.5 bg-red-500/10 text-red-400 text-xs rounded-2xl flex items-center gap-2 border border-red-500/20">
+                <div className="p-3.5 bg-red-500/10 text-red-400 text-[13px] rounded-2xl flex items-center gap-2 border border-red-500/20">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{uploadError}</span>
                 </div>
               )}
 
               {uploadSuccess && (
-                <div className="p-3.5 bg-emerald-500/10 text-emerald-400 text-xs rounded-2xl flex items-center gap-2 border border-emerald-500/20">
+                <div className="p-3.5 bg-emerald-500/10 text-emerald-400 text-[13px] rounded-2xl flex items-center gap-2 border border-emerald-500/20">
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
                   <span>{t('import.success')}</span>
                 </div>
@@ -651,7 +654,7 @@ export const ImportModal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isUploading || !selectedFile}
-                  className="bg-white hover:bg-white/90 text-black text-xs font-bold px-6 py-3 rounded-full transition cursor-pointer disabled:opacity-40 flex items-center gap-2 shadow"
+                  className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-6 py-3 rounded-full transition cursor-pointer disabled:opacity-40 flex items-center gap-2 "
                 >
                   {isUploading ? (
                     <>

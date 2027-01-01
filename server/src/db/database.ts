@@ -205,7 +205,7 @@ export function initDatabase() {
       title TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
-    INSERT OR IGNORE INTO feeds (id, level, discovery) VALUES ('auto', 'soft', 4);
+    INSERT OR IGNORE INTO feeds (id, level, discovery) VALUES ('auto', 'normal', 4);
   `);
 
   // 7. Settings table

@@ -1,4 +1,4 @@
-import type { Channel, DownloadTask, PlaylistSummary, SearchResultItem, Video } from '../types';
+import type { Channel, DownloadTask, Feed, PlaylistSummary, SearchResultItem, Video } from '../types';
 import { DEMO_VIDEO_PATH } from './config';
 
 const palette = [
@@ -206,3 +206,11 @@ export const demoSearchItems: SearchResultItem[] = demoVideos.filter((video) => 
 }));
 
 export const demoInitialQueue: DownloadTask[] = [];
+
+const feedBase = { goal: '', channels: [], videos: [], avoid: '', min_minutes: 0, level: 'normal', discovery: 2, daily_limit: 0, kept: 0, rejected: 0 } as const;
+
+export const demoFeeds: Feed[] = [
+  { ...feedBase, channels: [], videos: [], cover_url: '/demo/open-movies/13-sprite-fright.webp', id: 'auto', title: '', want: '', weight: 50, cover_video_id: null },
+  { ...feedBase, channels: [], videos: [], cover_url: '/demo/open-movies/15-sprite-fright-artwork.webp', id: 'demo-making-of', title: 'How films are made', want: 'making, workshop, lessons, simulation, behind, casting', weight: 50, cover_video_id: null },
+  { ...feedBase, channels: [], videos: [], cover_url: '/demo/open-movies/10-spring.webp', id: 'demo-films', title: 'Short films', want: 'open movie, the movie, big buck bunny, tears of steel, first cycle', weight: 40, cover_video_id: null },
+];

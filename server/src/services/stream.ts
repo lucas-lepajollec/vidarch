@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { db } from '../db/database.js';
 import { formatDuration, readVideoJson } from './ytdlp.js';
 import { isStreamUrl, rewritePlaylist, selectVariants, signStreamUrl } from '../utils/hls.js';
-import { getStreamMaxHeight } from '../utils/settings.js';
+import { assertOnline, getStreamMaxHeight } from '../utils/settings.js';
 import { isYouTubeVideoId } from '../utils/youtube.js';
 
 interface ResolvedStream {
@@ -21,6 +21,7 @@ const cache = new Map<string, ResolvedStream>();
 const inflight = new Map<string, Promise<ResolvedStream>>();
 
 async function fetchStream(raw: string, init: RequestInit = {}, hops = 3): Promise<globalThis.Response> {
+  assertOnline();
   if (!isStreamUrl(raw)) throw new Error('Unexpected stream host');
   const res = await fetch(raw, { ...init, redirect: 'manual' });
   const next = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;

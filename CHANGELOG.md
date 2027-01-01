@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Watch videos without downloading them. The server resolves the stream and relays it with signed, short-lived addresses, in the same player as the library, with chapters and a quality menu. The highest automatic quality is configurable (1080p by default), and the official YouTube player can take over if the stream fails.
+- Personal feeds built from a readable recipe: trusted channels and videos, topics wanted and avoided, minimum length, strictness, share of discovery and an optional daily limit. Each suggestion explains itself, accepts "more" and "less", and videos set aside stay consultable with their reason.
+- A home page in three views: suggestions in an endless page, followed channels in publication order, and downloaded videos. "My mix" sets the share of each feed.
+- Optional settings to hide counters, skip Shorts and clickbait, and download liked videos.
+
+### Changed
+
+- Redesigned interface with one set of colours, sizes and controls, a phone navigation bar, and an online/local switch on every page.
+- Local mode no longer makes any request to YouTube: suggestions use local files, missing thumbnails are not fetched, and downloads are paused until the online mode returns.
+- The subscriptions page now manages each channel's automatic downloads and quality; the latest videos are in "My channels".
+- Allow more thumbnail and API requests per minute, which an endless page needs.
+
+### Compatibility
+
+- Three tables (`feeds`, `feed_items`, `feed_feedback`) are added to the database. The schema version does not change, so a previous image can still open the same data.
+
 - Refresh compatible server and client dependency groups, retaining the Node 22 runtime and existing security fixes.
 
 - Refresh compatible server/client dependencies to fix compression, proxy address, upload, command quoting and source-map audit findings; update reviewed pinned CI actions.

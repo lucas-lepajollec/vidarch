@@ -2,6 +2,14 @@ export function isYouTubeVideoId(id?: string | null): boolean {
   return typeof id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(id);
 }
 
+const QUALITIES = [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320];
+
+/** Wide films are shorter than their usual name: 1920×804 is still the 1080p version. */
+export function qualityOf(width: number, height: number): number {
+  const size = width >= height ? Math.max(height, (width * 9) / 16) : width;
+  return QUALITIES.reduce((best, quality) => (Math.abs(quality - size) < Math.abs(best - size) ? quality : best));
+}
+
 export function encodeMediaPath(rel: string): string {
   return rel
     .replace(/\\/g, '/')

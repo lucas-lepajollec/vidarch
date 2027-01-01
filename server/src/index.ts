@@ -52,7 +52,7 @@ app.use(helmet({
         "https://*.googleusercontent.com",
         "https://*.youtube.com",
       ],
-      mediaSrc: ["'self'", "blob:"],
+      mediaSrc: ["'self'", "blob:", "data:"],
       connectSrc: ["'self'"],
       // Official player, used only as a fallback or when chosen in the settings.
       frameSrc: ['https://www.youtube-nocookie.com'],
@@ -71,7 +71,7 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 const globalApiLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 180,
+  max: 400,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Trop de requêtes, veuillez réessayer dans quelques instants.' },
@@ -102,7 +102,8 @@ app.use(authGuard);
 
 const mediaProxyLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 120,
+  // An endless page of thumbnails and avatars goes well past a hundred images a minute.
+  max: 900,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Limite de médias atteinte, veuillez patienter une minute.' },

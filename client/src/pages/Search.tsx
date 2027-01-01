@@ -96,7 +96,7 @@ const PeekVideoRow: React.FC<{
           <div
             key={video.id}
             className={`snap-start shrink-0 ${
-              videos.length === 1
+ videos.length === 1
                 ? 'w-full max-w-md'
                 : 'w-[calc((100%-0.75rem)/1.5)] sm:w-[calc((100%-1.5rem)/2.5)] xl:w-[calc((100%-3rem)/4.5)]'
             }`}
@@ -109,10 +109,10 @@ const PeekVideoRow: React.FC<{
         ))}
       </div>
       {canScrollLeft && (
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-[#090d12] to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-ground to-transparent" />
       )}
       {canScrollRight && (
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-12 bg-gradient-to-l from-[#090d12] via-[#090d12]/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-12 bg-gradient-to-l from-ground via-ground/70 to-transparent" />
       )}
     </div>
   );
@@ -208,7 +208,9 @@ export const SearchPage: React.FC = () => {
   const hasAnyResults = channels.length > 0 || localVideos.length > 0 || youtubeVideos.length > 0;
 
   return (
-    <div className="flex-1 w-full px-4 sm:px-6 pt-6 pb-8 space-y-6">
+    <div className="flex-1 w-full px-4 sm:px-6 lg:pl-4 lg:pr-8 pt-2 pb-10 space-y-6">
+      <h1 className="va-title truncate">{query}</h1>
+
       {/* Category Chips Bar for Search Filters */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar select-none">
         {(localOnly
@@ -227,11 +229,8 @@ export const SearchPage: React.FC = () => {
           <button
             key={filter.id}
             onClick={() => setSelectedFilter(filter.id as any)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-              selectedFilter === filter.id
-                ? 'bg-white text-black font-bold shadow-sm'
-                : 'bg-[#18212c] hover:bg-[#23303e] text-[#f4f7fb]'
-            }`}
+            aria-pressed={selectedFilter === filter.id}
+            className="va-chip"
           >
             {filter.label}
           </button>
@@ -241,15 +240,15 @@ export const SearchPage: React.FC = () => {
       {/* Loading State */}
       {isLoading && (
         <div className="flex flex-col items-center justify-center py-24 gap-3">
-          <Loader2 className="w-8 h-8 text-[#ff5a67] animate-spin" />
+          <Loader2 className="w-8 h-8 text-brand animate-spin" />
         </div>
       )}
 
       {!isLoading && !hasAnyResults && (
         <div className="py-24 text-center max-w-md mx-auto space-y-2">
-          <SearchIcon className="w-12 h-12 text-[#657383] mx-auto mb-2" />
+          <SearchIcon className="w-12 h-12 text-mute mx-auto mb-2" />
           <h3 className="font-bold text-base text-white">{t('search.empty')} “{query}”</h3>
-          <p className="text-xs text-[#aaa]">
+          <p className="text-[13px] text-soft">
             {localOnly ? t('search.emptyLocal') : t('search.empty')}
           </p>
         </div>
@@ -271,7 +270,7 @@ export const SearchPage: React.FC = () => {
                   <div
                     key={ch.id}
                     onClick={() => goTo('channel', { channelId: ch.id })}
-                    className="flex flex-col sm:flex-row items-center justify-between gap-6 p-4 sm:p-6 rounded-2xl hover:bg-[#0f151d] transition cursor-pointer group"
+                    className="flex flex-col sm:flex-row items-center justify-between gap-6 p-4 sm:p-6 rounded-2xl hover:bg-surface transition cursor-pointer group"
                   >
                     {/* Left: Big Circular Logo Avatar + Channel Info */}
                     <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left min-w-0">
@@ -280,22 +279,22 @@ export const SearchPage: React.FC = () => {
                         channelId={ch.id}
                         url={ch.avatarUrl}
                         title={ch.title}
-                        className="w-28 h-28 sm:w-36 sm:h-36 rounded-full border-2 border-[#18212c] shadow-lg group-hover:scale-105 transition-transform duration-200"
+                        className="w-[88px] h-[88px] rounded-full"
                         textClassName="text-4xl"
                       />
 
                       {/* Info */}
                       <div className="space-y-1.5 my-auto">
                         <div className="flex items-center justify-center sm:justify-start gap-1.5">
-                          <h2 className="text-lg sm:text-xl font-bold text-white group-hover:text-[#73c7e8] transition">
+                          <h2 className="text-xl font-semibold tracking-tight">
                             {ch.title}
                           </h2>
-                          <CheckCircle2 className="w-4 h-4 text-[#aaa] fill-current" />
+                          <CheckCircle2 className="w-4 h-4 text-soft fill-current" />
                         </div>
 
-                        <div className="text-xs text-[#aaa] flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <div className="text-[13px] text-soft flex flex-wrap items-center justify-center sm:justify-start gap-2">
                           {ch.handle && (
-                            <span className="font-semibold text-[#ddd]">
+                            <span className="font-semibold text-ink">
                               {ch.handle.startsWith('@') ? ch.handle : `@${ch.handle}`}
                             </span>
                           )}
@@ -314,7 +313,7 @@ export const SearchPage: React.FC = () => {
                         </div>
 
                         {ch.description && (
-                          <ExpandableText text={ch.description} className="text-xs text-[#888]" />
+                          <ExpandableText text={ch.description} className="text-[13px] text-mute" />
                         )}
                       </div>
                     </div>
@@ -327,13 +326,13 @@ export const SearchPage: React.FC = () => {
                         onMouseEnter={() => setHoveredSubId(ch.id)}
                         onMouseLeave={() => setHoveredSubId(null)}
                         disabled={isThisSubscribing}
-                        className={`min-w-[130px] px-5 py-2.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 shadow-sm ${
+                        className={`min-w-[130px] px-5 py-2.5 rounded-full text-[13px] font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
                           isThisSubscribing
-                            ? 'opacity-80 cursor-wait bg-[#18212c] text-white'
+                            ? 'opacity-80 cursor-wait bg-raise text-white'
                             : isSub
                               ? isThisHovered
                                 ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                                : 'bg-[#18212c] hover:bg-[#23303e] text-white'
+                                : 'bg-raise hover:bg-hover text-white'
                               : 'bg-white hover:bg-white/90 text-black font-bold'
                         }`}
                       >
@@ -350,7 +349,7 @@ export const SearchPage: React.FC = () => {
                             </>
                           ) : (
                             <>
-                              <Check className="w-3.5 h-3.5 text-[#73c7e8]" />
+                              <Check className="w-3.5 h-3.5 text-ink" />
                               <span>{t('search.subscribed')}</span>
                             </>
                           )
@@ -371,7 +370,7 @@ export const SearchPage: React.FC = () => {
           {/* ========================================================================= */}
           {showLocalVideos && (
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-[#aaa] px-1">
+              <h3 className="text-sm font-medium text-soft px-1">
                 {t('search.libraryTitle', { count: localVideos.length })}
               </h3>
 
@@ -387,7 +386,7 @@ export const SearchPage: React.FC = () => {
           {/* ========================================================================= */}
           {showYoutubeVideos && youtubeVideos.length > 0 && (
             <div className="space-y-4 pt-2">
-              <h3 className="text-sm font-medium text-[#aaa] px-1">
+              <h3 className="text-sm font-medium text-soft px-1">
                 {t('search.youtubeVideos', { count: youtubeVideos.length })}
               </h3>
 
@@ -396,20 +395,17 @@ export const SearchPage: React.FC = () => {
                   <div
                     key={item.id}
                     onClick={() => goTo('watch', { videoId: item.id })}
-                    className="flex flex-col sm:flex-row gap-4 p-3 rounded-2xl hover:bg-[#0f151d] transition cursor-pointer group"
+                    className="flex flex-col sm:flex-row gap-4 p-3 rounded-2xl hover:bg-surface transition cursor-pointer group"
                   >
                     {/* Big YouTube Video Thumbnail */}
-                      <div className="relative w-full sm:w-80 md:w-96 aspect-video rounded-xl overflow-hidden bg-[#18212c] flex-shrink-0 shadow-sm">
+                      <div className="relative w-full sm:w-80 md:w-96 aspect-video rounded-xl overflow-hidden bg-raise flex-shrink-0 ">
                         <MediaThumb
                           video={{ id: item.id, thumbnail_url: item.thumbnailUrl }}
                           alt={item.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                         />
-                      <span className="absolute top-2 left-2 bg-black/70 text-[#aaa] text-[10px] font-medium px-2 py-0.5 rounded-full">
-                        {t('card.online')}
-                      </span>
                       {item.durationString && (
-                        <span className="absolute bottom-2 right-2 bg-black/85 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md">
+                        <span className="absolute bottom-2 right-2 bg-black/85 text-white text-xs font-semibold px-2 py-0.5 rounded-md">
                           {item.durationString}
                         </span>
                       )}
@@ -419,12 +415,12 @@ export const SearchPage: React.FC = () => {
                     <div className="flex-1 flex flex-col justify-between py-1 min-w-0">
                       <div>
                         {/* Title */}
-                        <h3 className="font-semibold text-sm sm:text-base text-white group-hover:text-[#73c7e8] line-clamp-2 leading-snug">
+                        <h3 className="font-semibold text-sm sm:text-base text-white group-hover:text-ink line-clamp-2 leading-snug">
                           {item.title}
                         </h3>
 
                         {/* Views & Date */}
-                        <div className="text-xs text-[#aaa] mt-1 flex items-center gap-1.5">
+                        <div className="text-[13px] text-soft mt-1 flex items-center gap-1.5">
                           {item.viewCount !== undefined && item.viewCount !== null && (
                             <span>{formatViews(item.viewCount, locale)}</span>
                           )}
@@ -447,17 +443,17 @@ export const SearchPage: React.FC = () => {
                             url={item.channelAvatar}
                             title={item.channelTitle || ''}
                             className="w-6 h-6 rounded-full"
-                            textClassName="text-[10px]"
+                            textClassName="text-xs"
                           />
-                          <span className="text-xs text-[#aaa] group-hover/ch:text-white font-medium">
+                          <span className="text-[13px] text-soft group-hover/ch:text-white font-medium">
                             {item.channelTitle}
                           </span>
-                          <CheckCircle2 className="w-3 h-3 text-[#888] fill-current" />
+                          <CheckCircle2 className="w-3 h-3 text-mute fill-current" />
                         </div>
 
                         {/* Description Preview */}
                         {item.description && (
-                          <ExpandableText text={item.description} className="text-xs text-[#657383]" />
+                          <ExpandableText text={item.description} className="text-[13px] text-mute" />
                         )}
                       </div>
 
@@ -473,7 +469,7 @@ export const SearchPage: React.FC = () => {
                             thumbnailUrl: item.thumbnailUrl,
                             durationString: item.durationString,
                           })}
-                          className="bg-[#ff5a67] hover:bg-[#d63c50] text-white text-xs font-semibold px-4 py-1.5 rounded-full flex items-center gap-1.5 shadow transition cursor-pointer"
+                          className="va-btn is-primary"
                         >
                           <DownloadCloud className="w-3.5 h-3.5" />
                           <span>{t('search.download')}</span>
@@ -481,7 +477,7 @@ export const SearchPage: React.FC = () => {
 
                         <button
                           onClick={() => goTo('watch', { videoId: item.id })}
-                          className="bg-[#18212c] hover:bg-[#23303e] text-white text-xs font-medium px-3.5 py-1.5 rounded-full flex items-center gap-1.5 transition cursor-pointer"
+                          className="bg-raise hover:bg-hover text-white text-[13px] font-medium px-3.5 py-1.5 rounded-full flex items-center gap-1.5 transition cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5" />
                           <span>{t('common.watch')}</span>
@@ -491,7 +487,7 @@ export const SearchPage: React.FC = () => {
                           href={item.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1.5 text-[#aaa] hover:text-white rounded-full hover:bg-[#18212c] transition"
+                          className="p-1.5 text-soft hover:text-white rounded-full hover:bg-raise transition"
                           title={t('card.openYoutube')}
                         >
                           <ExternalLink className="w-4 h-4" />
@@ -507,11 +503,11 @@ export const SearchPage: React.FC = () => {
                     <button
                       onClick={handleLoadMore}
                       disabled={isLoadingMore}
-                      className="flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#18212c] hover:bg-[#23303e] text-white text-xs font-semibold transition cursor-pointer shadow-sm border border-white/5 active:scale-98"
+                      className="flex items-center gap-2.5 px-6 py-3 rounded-full bg-raise hover:bg-hover text-white text-[13px] font-semibold transition cursor-pointer border border-white/5 active:scale-98"
                     >
                       {isLoadingMore ? (
                         <>
-                          <Loader2 className="w-4 h-4 text-[#ff5a67] animate-spin" />
+                          <Loader2 className="w-4 h-4 text-brand animate-spin" />
                           <span>{t('search.loadingMore')}</span>
                         </>
                       ) : (
@@ -521,7 +517,7 @@ export const SearchPage: React.FC = () => {
                         </>
                       )}
                     </button>
-                    <span className="text-[11px] text-[#657383]">
+                    <span className="text-xs text-mute">
                       {t('search.onlineShown', { count: youtubeVideos.length })}
                     </span>
                   </div>

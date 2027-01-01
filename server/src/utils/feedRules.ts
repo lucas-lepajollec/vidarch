@@ -11,8 +11,8 @@ export interface Signals {
   near: number;
   /** Comes from a channel chosen for the feed. */
   seedChannel: boolean;
-  /** Found while searching for one of the wanted topics. */
-  topic: boolean;
+  /** Found while searching for one of the wanted topics. A phrase says much more than a lone word. */
+  topic: 'phrase' | 'word' | null;
   subscribed: boolean;
   /** Liked videos minus disliked suggestions for this channel. */
   channelTaste: number;
@@ -75,15 +75,16 @@ export function judge(signals: Signals, rules: FeedRules): { score: number; reje
   const hits = matched.length;
   // A lone word is ambiguous ("rocket" is also a game), so it weighs less when the feed has trusted sources to lean on.
   const weight = matched.reduce((sum, term) => sum + (term.includes(' ') ? 2.5 : rules.hasSources ? 1.5 : 2), 0);
-  const precise = !rules.hasSources || matched.some((term) => term.includes(' '));
   const bait = clickbaitScore(signals.title);
 
   // When topics are written down, neighbours alone drift away from them: they need another sign.
-  const trusted = signals.seedChannel || signals.subscribed || signals.topic || hits > 0;
+  // Following a channel is not a reason to see it in a feed about something else.
+  const followed = signals.subscribed && (!rules.want.length || hits > 0);
+  const trusted = signals.seedChannel || followed || !!signals.topic || hits > 0;
   let score = Math.min(rules.want.length && !trusted ? 2.5 : 4, signals.near * 1.5);
   if (signals.seedChannel) score += 4;
-  if (signals.subscribed) score += 2;
-  if (signals.topic) score += precise ? 1.5 : 1;
+  if (followed) score += 2;
+  if (signals.topic) score += signals.topic === 'phrase' || !rules.hasSources ? 3 : 1;
   score += Math.min(4, weight);
   score += Math.max(-6, Math.min(3, signals.channelTaste * 1.5));
   const relevance = score;

@@ -80,11 +80,11 @@ export const DemoVideoSurface: React.FC<DemoVideoSurfaceProps> = ({
       <img src={thumbnail} alt="" className={`absolute inset-0 h-full w-full object-cover transition duration-700 ${playing ? 'scale-[1.025]' : 'scale-100'}`} />
       <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(0,0,0,.16),transparent_42%,rgba(255,90,103,.12))]" />
       <div className={`absolute inset-0 opacity-40 mix-blend-screen ${playing ? 'demo-video-motion' : ''}`} aria-hidden>
-        <div className="absolute -left-[20%] top-[12%] h-[36%] w-[75%] rounded-full bg-[#73c7e8]/15 blur-3xl" />
-        <div className="absolute -right-[15%] bottom-[5%] h-[45%] w-[70%] rounded-full bg-[#ff5a67]/18 blur-3xl" />
+        <div className="absolute -left-[20%] top-[12%] h-[36%] w-[75%] rounded-full bg-ink/15 blur-3xl" />
+        <div className="absolute -right-[15%] bottom-[5%] h-[45%] w-[70%] rounded-full bg-brand/18 blur-3xl" />
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/5 to-black/18" />
-      <div className="absolute left-4 top-4 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/80 backdrop-blur-md">
+      <div className="absolute left-4 top-4 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-xs font-bold text-white/80 ">
         {t('demo.syntheticSequence')}
       </div>
 
@@ -102,7 +102,7 @@ export const DemoVideoSurface: React.FC<DemoVideoSurfaceProps> = ({
 
       <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-2 pt-10 sm:px-4 sm:pb-3">
         <div className="relative mb-2 h-1.5 overflow-visible rounded-full bg-white/25">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-[#ff5a67]" style={{ width: `${progress}%` }} />
+          <div className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${progress}%` }} />
           <input
             type="range"
             min={0}
@@ -115,7 +115,7 @@ export const DemoVideoSurface: React.FC<DemoVideoSurfaceProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] sm:gap-3">
+        <div className="flex items-center gap-2 text-xs sm:gap-3">
           <button type="button" onClick={() => setPlaying((value) => !value)} className="rounded-lg p-1.5 hover:bg-white/10" aria-label={playing ? t('demo.pause') : t('demo.play')}>
             {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
           </button>
@@ -129,18 +129,18 @@ export const DemoVideoSurface: React.FC<DemoVideoSurfaceProps> = ({
             step={0.05}
             value={muted ? 0 : volume}
             onChange={(event) => { setVolume(Number(event.target.value)); setMuted(false); }}
-            className="hidden w-16 accent-[#ff5a67] sm:block"
+            className="hidden w-16 accent-brand sm:block"
             aria-label={t('demo.volume')}
           />
           <span className="font-medium tabular-nums text-white/80">{formatTime(currentTime)} / {formatTime(duration)}</span>
 
-          <span className="ml-auto hidden text-[10px] font-semibold text-white/75 sm:inline">1080p</span>
+          <span className="ml-auto hidden text-xs font-semibold text-white/75 sm:inline">1080p</span>
           <div className="relative">
             <button type="button" onClick={() => setShowSpeeds((value) => !value)} className="rounded-lg px-2 py-1.5 font-bold hover:bg-white/10">{speed}x</button>
             {showSpeeds && (
-              <div className="absolute bottom-9 right-0 w-24 rounded-xl border border-white/10 bg-[#0d131a]/96 p-1.5 shadow-2xl backdrop-blur-xl">
+              <div className="absolute bottom-9 right-0 w-24 rounded-xl border border-white/10 bg-surface/96 p-1.5 ">
                 {[0.75, 1, 1.25, 1.5, 2].map((value) => (
-                  <button key={value} type="button" onClick={() => { setSpeed(value); setShowSpeeds(false); }} className={`block w-full rounded-lg px-2 py-1.5 text-left text-[11px] hover:bg-white/10 ${speed === value ? 'text-[#ff7180]' : 'text-white'}`}>
+                  <button key={value} type="button" onClick={() => { setSpeed(value); setShowSpeeds(false); }} className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-white/10 ${speed === value ? 'text-brand' : 'text-white'}`}>
                     {value}x
                   </button>
                 ))}

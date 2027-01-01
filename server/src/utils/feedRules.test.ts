@@ -5,7 +5,7 @@ import { parseAge, parseChannelRss, parseClock, parseCount, parseVideos } from '
 
 const signals = (patch: Partial<Signals> = {}): Signals => ({
   title: 'How sailing ships were built', channelTitle: 'Workshop', duration: 900, short: false, near: 0, seedChannel: false,
-  topic: false, subscribed: false, channelTaste: 0, ageDays: null, timesShown: 0, ...patch,
+  topic: null, subscribed: false, channelTaste: 0, ageDays: null, timesShown: 0, ...patch,
 });
 const rules = (patch: Partial<FeedRules> = {}): FeedRules => ({
   want: [], avoid: [], minMinutes: 0, level: 'normal', noShorts: true, noClickbait: true, hasSources: false, ...patch,
@@ -31,9 +31,10 @@ describe('feed rules', () => {
   it('needs more than one weak link, and gives a reason', () => {
     assert.equal(judge(signals({ near: 1 }), rules()).rejected, 'offtopic');
     assert.equal(judge(signals({ near: 1 }), rules({ level: 'soft' })).rejected, null);
-    assert.equal(judge(signals({ near: 1, topic: true }), rules({ want: ['sailing'] })).rejected, null);
-    assert.equal(judge(signals({ topic: true }), rules({ want: ['sailing'], hasSources: true })).rejected, 'offtopic');
-    assert.equal(judge(signals({ topic: true }), rules({ want: ['sailing ship'], hasSources: true })).rejected, null);
+    assert.equal(judge(signals({ near: 1, topic: 'word' }), rules({ want: ['sailing'] })).rejected, null);
+    assert.equal(judge(signals({ subscribed: true, near: 2 }), rules({ want: ['pottery'] })).rejected, 'offtopic');
+    assert.equal(judge(signals({ topic: 'word' }), rules({ want: ['sailing'], hasSources: true })).rejected, 'offtopic');
+    assert.equal(judge(signals({ topic: 'phrase' }), rules({ want: ['boat building'], hasSources: true })).rejected, null);
     assert.equal(judge(signals({ near: 1 }), rules({ want: ['sailing'], hasSources: true })).rejected, null);
     assert.equal(judge(signals({ seedChannel: true }), rules({ avoid: ['ships'] })).rejected, 'avoid');
     assert.equal(judge(signals({ seedChannel: true, duration: 40 }), rules()).rejected, 'short');

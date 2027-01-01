@@ -1,6 +1,7 @@
 import { spawn, execFile, execFileSync, type ChildProcess } from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs';
+import { assertOnline } from '../utils/settings.js';
 import os from 'os';
 import path from 'path';
 import { findYtDlpPath, DOWNLOADS_DIR, COOKIES_FILE, DATA_DIR } from '../config.js';
@@ -157,7 +158,8 @@ export async function probeVideoHeight(filePath: string): Promise<number | null>
 }
 
 
-function runYtDlp(args: string[], timeoutMs: number): Promise<{ stdout: string; stderr: string; code: number }> {
+async function runYtDlp(args: string[], timeoutMs: number): Promise<{ stdout: string; stderr: string; code: number }> {
+  assertOnline();
   const ytDlp = findYtDlpPath();
   return new Promise((resolve, reject) => {
     const proc = spawn(ytDlp, args, { windowsHide: true, env: spawnEnv() });

@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { MyTubeProvider, useMyTube } from './context/MyTubeContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
+import { TabBar } from './components/layout/TabBar';
 import { DownloadModal } from './components/downloads/DownloadModal';
 import { ImportModal } from './components/import/ImportModal';
 import { EditChannelModal } from './components/channel/EditChannelModal';
@@ -21,11 +22,12 @@ const Watch = lazy(() => import('./pages/Watch').then((m) => ({ default: m.Watch
 const Downloads = lazy(() => import('./pages/Downloads').then((m) => ({ default: m.Downloads })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const SearchPage = lazy(() => import('./pages/Search').then((m) => ({ default: m.SearchPage })));
+const FeedEditor = lazy(() => import('./pages/FeedEditor').then((m) => ({ default: m.FeedEditor })));
 const MyChannel = lazy(() => import('./pages/MyChannel').then((m) => ({ default: m.MyChannel })));
 
 const PageFallback = (
   <div className="flex-1 flex items-center justify-center min-h-[50vh]">
-    <div className="w-10 h-10 border-2 border-[#ff5a67] border-t-transparent rounded-full animate-spin" />
+    <div className="w-10 h-10 border-2 border-brand border-t-transparent rounded-full animate-spin" />
   </div>
 );
 
@@ -60,14 +62,15 @@ const MainContent: React.FC = () => {
         return <SearchPage />;
       case 'mychannel':
         return <MyChannel />;
+      case 'feed':
+        return <FeedEditor key={nav.feedId} />;
       default:
         return <Home />;
     }
   };
 
   const isWatchPage = nav.page === 'watch';
-  const isSettingsPage = nav.page === 'settings';
-  const showPersistentSidebar = !isWatchPage && !isSettingsPage;
+  const showPersistentSidebar = !isWatchPage;
 
   // Toggle burger menu behavior depending on screen width & page
   const handleToggleSidebar = () => {
@@ -85,8 +88,8 @@ const MainContent: React.FC = () => {
 
   if (auth.loading) {
     return (
-      <div className="min-h-screen bg-[#090d12] flex items-center justify-center">
-        <div className="w-10 h-10 border-2 border-[#ff5a67] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-ground flex items-center justify-center">
+        <div className="w-10 h-10 border-2 border-brand border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -104,7 +107,7 @@ const MainContent: React.FC = () => {
   }
 
   return (
-    <div className="vidarch-shell min-h-screen bg-[#090d12] text-[#f4f7fb] flex flex-col selection:bg-[#ff5a67] selection:text-white">
+    <div className="min-h-screen bg-ground text-ink flex flex-col selection:bg-brand selection:text-white">
       {/* Top Fixed Header */}
       <Header onToggleSidebar={handleToggleSidebar} />
 
@@ -122,19 +125,21 @@ const MainContent: React.FC = () => {
 
       {/* Main Content Area */}
       <main 
-        className={`flex-1 pt-14 min-h-screen flex flex-col ml-0 transition-[margin] duration-200 ease-out-smooth ${
-          showPersistentSidebar ? (isSidebarOpen ? 'lg:ml-60' : 'lg:ml-[72px]') : 'lg:ml-0'
+        className={`flex-1 pt-[72px] min-h-screen flex flex-col pb-16 lg:pb-0 ml-0 ${
+ showPersistentSidebar ? (isSidebarOpen ? 'lg:ml-64' : 'lg:ml-[84px]') : 'lg:ml-0'
         }`}
       >
         <div
           key={`${nav.page}:${nav.videoId || ''}:${nav.channelId || ''}:${nav.query || ''}`}
-          className="page-enter flex-1 flex flex-col"
+          className="flex-1 flex flex-col"
         >
           <Suspense fallback={PageFallback}>
             {renderPage()}
           </Suspense>
         </div>
       </main>
+
+      {!isWatchPage && <TabBar onMenu={() => setIsDrawerOpen(true)} />}
 
       {/* Global Modals (Mounted to body via React Portal) */}
       <DownloadModal />

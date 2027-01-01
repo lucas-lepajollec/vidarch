@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   Tv2, 
   HardDrive, 
@@ -7,12 +7,13 @@ import {
   Check, 
   Loader2, 
   ChevronDown, 
-  UserMinus, 
-  Sparkles,
+  Plus,
 } from 'lucide-react';
 import type { Channel, Video } from '../types';
 import { VideoCard } from '../components/video/VideoCard';
 import { useMyTube } from '../context/MyTubeContext';
+import { AnchoredPopover } from '../components/common/AnchoredPopover';
+import { AUTO_FEED, feedTitle, saveFeed } from '../utils/feeds';
 import { ChannelAvatar } from '../components/common/ChannelAvatar';
 import { formatSubscriberCount } from '../utils/format';
 import { useI18n } from '../i18n/I18nProvider';
@@ -30,6 +31,9 @@ export const ChannelDetail: React.FC = () => {
     dataVersion,
     localOnly,
     myChannel,
+    settings,
+    feeds,
+    refreshFeeds,
   } = useMyTube();
   const { t } = useI18n();
   const [channel, setChannel] = useState<Channel | null>(null);
@@ -42,7 +46,8 @@ export const ChannelDetail: React.FC = () => {
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const [isHoveredSubscribed, setIsHoveredSubscribed] = useState(false);
+  const [showFeeds, setShowFeeds] = useState(false);
+  const feedButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
 
   const channelId = nav.channelId;
@@ -127,8 +132,8 @@ export const ChannelDetail: React.FC = () => {
     return (
       <div className="flex-1 w-full px-6 py-12 flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-[#ff5a67] border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs text-[#aaa]">{t('channel.loadingInfo')}</span>
+          <div className="w-10 h-10 border-3 border-brand border-t-transparent rounded-full animate-spin" />
+          <span className="text-[13px] text-soft">{t('channel.loadingInfo')}</span>
         </div>
       </div>
     );
@@ -137,7 +142,7 @@ export const ChannelDetail: React.FC = () => {
   if (channel?.id && myChannel?.id && channel.id === myChannel.id) {
     return (
       <div className="flex-1 w-full px-6 py-12 flex items-center justify-center min-h-[60vh]">
-        <div className="w-10 h-10 border-3 border-[#ff5a67] border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-3 border-brand border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -145,16 +150,16 @@ export const ChannelDetail: React.FC = () => {
   if (error || !channel) {
     return (
       <div className="flex-1 w-full px-6 py-16 flex flex-col items-center justify-center text-center space-y-4">
-        <div className="w-16 h-16 rounded-full bg-[#18212c] flex items-center justify-center text-[#aaa]">
+        <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center text-soft">
           <Tv2 className="w-8 h-8" />
         </div>
         <h2 className="text-lg font-bold text-white">{error || t('channel.notFound')}</h2>
-        <p className="text-xs text-[#aaa] max-w-md">
+        <p className="text-[13px] text-soft max-w-md">
           {t('channel.fetchError')}
         </p>
         <button
           onClick={() => goTo('home')}
-          className="bg-white text-black text-xs font-bold px-5 py-2.5 rounded-full hover:bg-white/90 transition flex items-center gap-2 cursor-pointer"
+          className="va-btn is-primary"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{t('channel.backHome')}</span>
@@ -183,68 +188,43 @@ export const ChannelDetail: React.FC = () => {
 
   const resolvedBanner = bannerSrc(channel.id, channel.banner_url);
 
+  const addToFeed = async (feedId: string) => {
+    setShowFeeds(false);
+    if (feedId === 'new') { goTo('feed', { feedId: 'new' }); return; }
+    const feed = feeds.find((item) => item.id === feedId);
+    if (!feed || feed.channels.some((item) => item.id === channel.id)) return;
+    await saveFeed({ ...feed, channels: [...feed.channels, { id: channel.id, title: channel.title }] }, feed.id);
+    await refreshFeeds();
+  };
+  const tabs = [
+    ...(localOnly ? [] : [{ id: 'online' as const, label: t('channel.online', { count: detectedVideos.length }) }]),
+    { id: 'downloaded' as const, label: t('channel.downloaded', { count: downloadedVideos.length }) },
+    { id: 'about' as const, label: t('channel.about') },
+  ];
+
   return (
-    <div className="flex-1 w-full px-4 sm:px-6 pt-6 pb-8 space-y-4 sm:space-y-6">
-      {/* Banner */}
-      {resolvedBanner ? (
-        <div className="w-full h-28 sm:h-44 md:h-60 rounded-xl sm:rounded-2xl overflow-hidden bg-[#0f151d] shadow-md">
-          <img src={resolvedBanner} alt={t('edit.banner')} className="w-full h-full object-cover" />
-        </div>
-      ) : (
-        <div className="w-full h-20 sm:h-28 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#0f151d] via-[#202020] to-[#0d131b] border border-white/5 flex items-center justify-center">
-          <div className="flex items-center gap-2 text-white/20 text-xs font-semibold uppercase tracking-widest">
-            <Sparkles className="w-4 h-4" />
-            <span>{channel.title}</span>
-          </div>
+    <div className="flex-1 w-full px-4 sm:px-6 lg:pl-4 lg:pr-8 pt-2 pb-10 space-y-6">
+      {resolvedBanner && (
+        <div className="w-full h-28 sm:h-44 lg:h-[210px] rounded-[20px] overflow-hidden bg-surface">
+          <img src={resolvedBanner} alt="" className="w-full h-full object-cover" />
         </div>
       )}
 
-      {/* Channel Info Row */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 px-1">
-        <div className="flex items-center gap-3.5 sm:gap-5">
-          {/* Avatar */}
-          <ChannelAvatar
-            channelId={channel.id}
-            url={channel.avatar_url}
-            title={channel.title}
-            className="w-16 h-16 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full shadow-xl"
-            textClassName="text-2xl sm:text-3xl"
-          />
-
-          {/* Details */}
-          <div>
-            <h1 className="text-lg sm:text-2xl font-bold text-white tracking-tight">
-              {channel.title}
-            </h1>
-            <div className="text-[11px] sm:text-xs text-[#aaa] mt-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
-              {channel.handle && <span className="font-semibold text-[#ddd]">{channel.handle.startsWith('@') ? channel.handle : `@${channel.handle}`}</span>}
-              {channel.is_owner === 1 && (
-                <>
-                  {channel.handle && <span>•</span>}
-                  <span className="text-[#888]">{t('channel.ours')}</span>
-                </>
-              )}
-              {channel.subscriber_count && (
-                <>
-                  <span>•</span>
-                  <span>{formatSubscriberCount(channel.subscriber_count)}</span>
-                </>
-              )}
-              <span>•</span>
-              <span>{t('channel.videoCount', {
-                count: localOnly
-                  ? downloadedVideos.length
-                  : (channel.video_count || downloadedVideos.length),
-              })}</span>
-            </div>
-            {channel.description && (
-              <ExpandableText text={channel.description} />
-            )}
-          </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <ChannelAvatar channelId={channel.id} url={channel.avatar_url} title={channel.title} className="w-16 h-16 sm:w-[104px] sm:h-[104px] rounded-full" />
+        <div className="flex-1 min-w-52">
+          <h1 className="va-title !leading-tight">{channel.title}</h1>
+          <p className="mt-1 text-sm text-soft">
+            {[
+              channel.handle && (channel.handle.startsWith('@') ? channel.handle : `@${channel.handle}`),
+              channel.is_owner === 1 && t('channel.ours'),
+              settings.hide_counts !== 'true' && channel.subscriber_count && formatSubscriberCount(channel.subscriber_count),
+              t('channel.videoCount', { count: localOnly ? downloadedVideos.length : (channel.video_count || downloadedVideos.length) }),
+            ].filter(Boolean).join(' · ')}
+          </p>
+          {channel.description && <div className="max-w-2xl text-sm text-soft"><ExpandableText text={channel.description} /></div>}
         </div>
-
-        {/* Actions & Auto-download */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {!localOnly && (isSubscribed || channel.is_owner === 1) && !String(channel.id).startsWith('custom_') && (
             <AutoDownloadControl
               channelId={channel.auto_download_channel_id || channel.id}
@@ -256,85 +236,31 @@ export const ChannelDetail: React.FC = () => {
               }}
             />
           )}
-
-          {/* Smooth Subscribe / Unsubscribe Button */}
-          <button
-            onClick={handleSubscribeToggle}
-            onMouseEnter={() => setIsHoveredSubscribed(true)}
-            onMouseLeave={() => setIsHoveredSubscribed(false)}
-            disabled={isSubscribing}
-            className={`min-w-[120px] px-5 py-2.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 shadow-sm ${
-              isSubscribing
-                ? 'opacity-70 cursor-wait bg-[#18212c] text-white'
-                : isSubscribed
-                  ? isHoveredSubscribed
-                    ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                    : 'bg-[#18212c] hover:bg-[#23303e] text-white'
-                  : 'bg-white hover:bg-white/90 text-black shadow-md font-bold'
-            }`}
-          >
-            {isSubscribing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : isSubscribed ? (
-              isHoveredSubscribed ? (
-                <>
-                  <UserMinus className="w-3.5 h-3.5 text-red-400" />
-                  <span>{t('channel.unsubscribe')}</span>
-                </>
-              ) : (
-                <>
-                  <Check className="w-3.5 h-3.5 text-[#73c7e8]" />
-                  <span>{t('channel.subscribed')}</span>
-                </>
-              )
-            ) : (
-              <>
-                <span>{t('channel.subscribe')}</span>
-              </>
-            )}
-          </button>
+          {/^UC/.test(channel.id) && (
+            <>
+              <button ref={feedButton} type="button" className="va-btn" aria-expanded={showFeeds} onClick={() => setShowFeeds((open) => !open)}><Plus className="w-[18px] h-[18px]" />{t('feeds.addTo')}</button>
+              <AnchoredPopover open={showFeeds} onClose={() => setShowFeeds(false)} anchorRef={feedButton} align="end" className="w-64">
+                {feeds.filter((feed) => feed.id !== AUTO_FEED).map((feed) => (
+                  <button key={feed.id} type="button" className="va-menu-item" onClick={() => void addToFeed(feed.id)}>
+                    <span className="flex-1 truncate">{feedTitle(feed, t)}</span>
+                    {feed.channels.some((item) => item.id === channel.id) && <Check className="w-4 h-4" />}
+                  </button>
+                ))}
+                <button type="button" className="va-menu-item" onClick={() => void addToFeed('new')}><Plus className="va-menu-icon" />{t('feeds.new')}</button>
+              </AnchoredPopover>
+            </>
+          )}
+          {!localOnly && (
+            <button type="button" onClick={() => void handleSubscribeToggle()} disabled={isSubscribing} className={`va-btn ${isSubscribed ? '' : 'is-primary'}`} title={isSubscribed ? t('channel.unsubscribe') : undefined}>
+              {isSubscribing ? <Loader2 className="w-4 h-4 animate-spin" /> : isSubscribed && <Check className="w-[18px] h-[18px]" />}
+              {isSubscribed ? t('channel.subscribed') : t('channel.subscribe')}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Channel Navigation Tabs (Scrollable on mobile) */}
-      <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm font-semibold select-none pt-2 overflow-x-auto no-scrollbar border-b border-[#18212c]">
-        <button
-          onClick={() => setActiveTab('downloaded')}
-          className={`pb-2.5 relative transition cursor-pointer flex-shrink-0 ${
-            activeTab === 'downloaded' ? 'text-white font-bold' : 'text-[#aaa] hover:text-white'
-          }`}
-        >
-          <span>{t('channel.downloaded', { count: downloadedVideos.length })}</span>
-          {activeTab === 'downloaded' && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white rounded-full" />
-          )}
-        </button>
-
-        {!localOnly && (
-        <button
-          onClick={() => setActiveTab('online')}
-          className={`pb-2.5 relative transition cursor-pointer flex-shrink-0 ${
-            activeTab === 'online' ? 'text-white font-bold' : 'text-[#aaa] hover:text-white'
-          }`}
-        >
-          <span>{t('channel.online', { count: detectedVideos.length })}</span>
-          {activeTab === 'online' && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white rounded-full" />
-          )}
-        </button>
-        )}
-
-        <button
-          onClick={() => setActiveTab('about')}
-          className={`pb-2.5 relative transition cursor-pointer flex-shrink-0 ${
-            activeTab === 'about' ? 'text-white font-bold' : 'text-[#aaa] hover:text-white'
-          }`}
-        >
-          <span>{t('channel.about')}</span>
-          {activeTab === 'about' && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white rounded-full" />
-          )}
-        </button>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+        {tabs.map((tab) => <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className="va-chip">{tab.label}</button>)}
       </div>
 
       {/* Content for tabs */}
@@ -342,24 +268,24 @@ export const ChannelDetail: React.FC = () => {
         <>
           {downloadedVideos.length === 0 ? (
             <div className="py-16 text-center max-w-md mx-auto space-y-3 px-4">
-              <div className="w-14 h-14 rounded-full bg-[#18212c] flex items-center justify-center text-[#aaa] mx-auto">
-                <HardDrive className="w-7 h-7 text-[#657383]" />
+              <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center text-soft mx-auto">
+                <HardDrive className="w-7 h-7 text-mute" />
               </div>
               <h3 className="font-semibold text-sm text-white">{t('channel.emptyTitle')}</h3>
-              <p className="text-xs text-[#aaa] pb-2">
+              <p className="text-[13px] text-soft pb-2">
                 {localOnly ? t('channel.emptyBodyLocal') : t('channel.emptyBody')}
               </p>
               {!localOnly && (
               <button
                 onClick={() => setActiveTab('online')}
-                className="bg-white text-black font-semibold text-xs px-5 py-2.5 rounded-full hover:bg-white/90 transition cursor-pointer"
+                className="va-btn is-primary"
               >
                 {t('channel.seeOnline')}
               </button>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-6 sm:gap-y-8">
+            <div className="va-grid">
               {downloadedVideos.map((v) => (
                 <VideoCard key={v.id} video={v} onDelete={() => loadChannelData(true)} />
               ))}
@@ -372,12 +298,12 @@ export const ChannelDetail: React.FC = () => {
         <div className="space-y-8">
           {detectedVideos.length === 0 ? (
             <div className="py-16 text-center max-w-md mx-auto space-y-2 px-4">
-              <Film className="w-10 h-10 text-[#657383] mx-auto mb-2" />
+              <Film className="w-10 h-10 text-mute mx-auto mb-2" />
               <h3 className="font-semibold text-sm text-white">{t('channel.noOnlineVideos')}</h3>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-6 sm:gap-y-8">
+              <div className="va-grid">
                 {detectedVideos.map((v) => (
                   <VideoCard key={v.id} video={v} onDelete={() => loadChannelData(true)} />
                 ))}
@@ -389,11 +315,11 @@ export const ChannelDetail: React.FC = () => {
                   <button
                     onClick={handleLoadMore}
                     disabled={isLoadingMore}
-                    className="flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#18212c] hover:bg-[#23303e] text-white text-xs font-semibold transition cursor-pointer shadow-sm border border-white/5 active:scale-98"
+                    className="flex items-center gap-2.5 px-6 py-3 rounded-full bg-raise hover:bg-hover text-white text-[13px] font-semibold transition cursor-pointer border border-white/5 active:scale-98"
                   >
                     {isLoadingMore ? (
                       <>
-                        <Loader2 className="w-4 h-4 text-[#ff5a67] animate-spin" />
+                        <Loader2 className="w-4 h-4 text-brand animate-spin" />
                         <span>{t('channel.loadingMore')}</span>
                       </>
                     ) : (
@@ -403,7 +329,7 @@ export const ChannelDetail: React.FC = () => {
                       </>
                     )}
                   </button>
-                  <span className="text-[11px] text-[#657383]">
+                  <span className="text-xs text-mute">
                     {t('channel.shownOnline', { count: detectedVideos.length })}
                   </span>
                 </div>
@@ -414,14 +340,14 @@ export const ChannelDetail: React.FC = () => {
       )}
 
       {activeTab === 'about' && (
-        <div className="space-y-6 max-w-3xl text-xs text-[#ddd] pt-2">
+        <div className="space-y-6 max-w-3xl text-[13px] text-ink pt-2">
           <div>
             <h3 className="font-bold text-white text-sm mb-2">{t('channel.description')}</h3>
-            <p className="whitespace-pre-line leading-relaxed text-[#aaa]">
+            <p className="whitespace-pre-line leading-relaxed text-soft">
               {channel.description || t('channel.noDescription')}
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-[#aaa] pt-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-soft pt-2">
             <div>
               <span className="font-bold text-white block mb-1">{t('channel.channelIdLabel')}</span>
               <span className="font-mono">{channel.id}</span>

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isStreamUrl, readSignedStreamUrl, rewritePlaylist, selectVariants, signStreamUrl } from './hls.js';
+import { isStreamUrl, qualityOf, readSignedStreamUrl, rewritePlaylist, selectVariants, signStreamUrl } from './hls.js';
 
 const HOST = 'https://manifest.googlevideo.com/api/manifest';
 const MASTER = [
@@ -49,6 +49,13 @@ describe('stream relay', () => {
     assert.match(capped.playlist, /TYPE=AUDIO/);
     assert.deepEqual(selectVariants(MASTER, 2160).heights, [720, 1080, 2160]);
     assert.deepEqual(selectVariants(MASTER, 240).heights, [720]);
+  });
+
+  it('names wide and vertical videos after their usual quality', () => {
+    assert.equal(qualityOf(1920, 804), 1080);
+    assert.equal(qualityOf(2048, 858), 1080);
+    assert.equal(qualityOf(854, 480), 480);
+    assert.equal(qualityOf(1080, 1920), 1080);
   });
 
   it('rewrites every remote address', () => {

@@ -78,15 +78,15 @@ export const DemoExperience: React.FC = () => {
     <>
       <div className={`lh-demo-chip pointer-events-none fixed bottom-4 right-4 z-[80] ${isGuideOpen ? 'invisible' : ''}`}>
         {noticeKey !== 'demo.defaultNotice' && (
-          <div className="pointer-events-none mb-2 max-w-[240px] rounded-2xl border border-white/10 bg-[#0b0e13]/92 px-3 py-2 text-[11px] leading-4 text-white/60 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+          <div className="pointer-events-none mb-2 max-w-[240px] rounded-2xl border border-white/10 bg-ground/92 px-3 py-2 text-xs leading-4 text-white/60 shadow-[0_12px_40px_rgba(0,0,0,0.45)] ">
             {t(noticeKey)}
           </div>
         )}
-        <div className="pointer-events-auto flex items-center rounded-full border border-white/12 bg-[#0b0e13]/92 p-1 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+        <div className="pointer-events-auto flex items-center rounded-full border border-white/12 bg-ground/92 p-1 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)] ">
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="flex min-h-9 items-center gap-2 rounded-full px-3 text-[11px] font-semibold tracking-[0.14em] uppercase text-white/90 transition-colors hover:bg-white/8"
+            className="flex min-h-9 items-center gap-2 rounded-full px-3 text-xs font-semibold text-white/90 transition-colors hover:bg-white/8"
             aria-label={t('demo.info')}
           >
             <span>{t('demo.chip')}</span>
@@ -119,11 +119,11 @@ export const DemoExperience: React.FC = () => {
         onClose={closeGuide}
         aria-labelledby="lh-demo-title"
         aria-describedby="lh-demo-body"
-        className="lh-demo-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[min(92vw,640px)] max-w-none overflow-x-hidden overflow-y-auto rounded-[28px] border border-white/10 bg-[#0b0e13] p-0 text-white shadow-[0_30px_120px_rgba(0,0,0,0.72)] backdrop:bg-black/72"
+        className="lh-demo-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[min(92vw,640px)] max-w-none overflow-x-hidden overflow-y-auto rounded-[28px] border border-white/10 bg-ground p-0 text-white shadow-[0_30px_120px_rgba(0,0,0,0.72)] backdrop:bg-black/72"
       >
         <div className="relative overflow-hidden px-5 py-6 sm:px-8 sm:py-8">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-white/70">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/70">
               <ShieldCheck size={13} aria-hidden="true" />
               {t('demo.public')}
             </div>
@@ -139,17 +139,17 @@ export const DemoExperience: React.FC = () => {
           <div className="mt-6 grid gap-2 sm:grid-cols-3 sm:gap-3">
             {cards.map((card) => (
               <div key={card.title} className="rounded-2xl border border-white/8 bg-white/[0.035] p-3.5">
-                <h3 className="text-[11px] font-semibold tracking-[0.08em] uppercase text-white/80">{card.title}</h3>
-                <p className="mt-2 text-xs leading-5 text-white/42">{card.text}</p>
+                <h3 className="text-xs font-semibold text-white/80">{card.title}</h3>
+                <p className="mt-2 text-[13px] leading-5 text-white/42">{card.text}</p>
               </div>
             ))}
           </div>
 
-          <p className="mt-5 rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-xs leading-5 text-white/42">
+          <p className="mt-5 rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-[13px] leading-5 text-white/42">
             {t('demo.attribution')}
           </p>
 
-          <nav className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs text-white/50" aria-label={t('demo.public')}>
+          <nav className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-white/50" aria-label={t('demo.public')}>
             <a className="underline decoration-white/20 underline-offset-4 hover:text-white" href={LINKS.site} target="_blank" rel="noreferrer">{t('demo.site')}</a>
             <a className="underline decoration-white/20 underline-offset-4 hover:text-white" href={LINKS.docs} target="_blank" rel="noreferrer">{t('demo.docs')}</a>
             <a className="underline decoration-white/20 underline-offset-4 hover:text-white" href={LINKS.source} target="_blank" rel="noreferrer">{t('demo.source')}</a>
@@ -167,7 +167,7 @@ export const DemoExperience: React.FC = () => {
             <button
               type="button"
               onClick={closeGuide}
-              className="min-h-11 rounded-xl bg-white px-6 text-sm font-semibold text-[#0b0e13] transition-colors hover:bg-white/90 sm:order-2"
+              className="min-h-11 rounded-xl bg-white px-6 text-sm font-semibold text-ground transition-colors hover:bg-white/90 sm:order-2"
             >
               {t('demo.enter')}
             </button>
