@@ -1,3 +1,4 @@
+import { isLocalOnly } from './settings.js';
 import fs from 'fs';
 import path from 'path';
 import { ASSETS_DIR, DOWNLOADS_DIR } from '../config.js';
@@ -141,6 +142,7 @@ async function readLimitedImage(res: Response): Promise<Buffer | null> {
 }
 
 async function fetchImage(url: string): Promise<Buffer | null> {
+  if (isLocalOnly()) return null;
   try {
     const parsed = parseRemoteImageUrl(url);
     const trustedUrl = parsed && trustedUrlForHost(parsed);

@@ -1,6 +1,7 @@
 import { isYouTubeVideoId, sanitizeThumbUrl, youtubeThumbUrl } from './youtube.js';
 import { saveContentLocale } from './contentLocale.js';
 import { db } from '../db/database.js';
+import { assertOnline } from './settings.js';
 
 const INNERTUBE_URL = 'https://www.youtube.com/youtubei/v1';
 const CLIENT_VERSION = '2.20260101.00.00';
@@ -29,6 +30,7 @@ export function parsePlayerResponse(json: unknown): OriginalVideoMeta | null {
 }
 
 async function innertubePlayer(videoId: string): Promise<unknown> {
+  assertOnline();
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 15000);
   try {
@@ -253,6 +255,7 @@ function toChannelBrowseId(id: string): string {
 export async function fetchChannelVideoCount(channelId: string): Promise<number> {
   const browseId = toChannelBrowseId(channelId);
   if (!browseId) return 0;
+  assertOnline();
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 12000);
   try {

@@ -101,25 +101,25 @@ export const DownloadModal: React.FC = () => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-300"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-300"
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
       <div
-        className="w-full max-w-md bg-[#111821] border border-[#23303e] rounded-3xl shadow-2xl overflow-hidden text-[#f4f7fb]"
+        className="w-full max-w-md bg-surface border border-hover rounded-3xl overflow-hidden text-ink"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#24303d]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-raise">
           <div>
             <h3 className="text-base font-bold text-white tracking-tight">{t('dl.title')}</h3>
-            <p className="text-xs text-[#aaa] mt-0.5">{t('dl.subtitle')}</p>
+            <p className="text-[13px] text-soft mt-0.5">{t('dl.subtitle')}</p>
           </div>
           <button
             type="button"
             onClick={close}
             disabled={isSubmitting}
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-[#aaa] hover:text-white flex items-center justify-center transition cursor-pointer disabled:opacity-40"
+            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-soft hover:text-white flex items-center justify-center transition cursor-pointer disabled:opacity-40"
             title={t('common.close')}
           >
             <X className="w-4 h-4" />
@@ -128,7 +128,7 @@ export const DownloadModal: React.FC = () => {
 
         <div className="px-5 pt-4">
           <div className="flex gap-3.5 items-center">
-            <div className="relative w-[7.5rem] aspect-video rounded-xl overflow-hidden bg-[#0c1118] flex-shrink-0">
+            <div className="relative w-[7.5rem] aspect-video rounded-xl overflow-hidden bg-surface flex-shrink-0">
               {downloadModal.videoId ? (
                 <MediaThumb
                   video={{ id: downloadModal.videoId, thumbnailUrl: downloadModal.thumbnailUrl }}
@@ -136,12 +136,12 @@ export const DownloadModal: React.FC = () => {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-[#657383]">
+                <div className="w-full h-full flex items-center justify-center text-mute">
                   <Film className="w-6 h-6" />
                 </div>
               )}
               {downloadModal.durationString && (
-                <span className="absolute bottom-1 right-1 bg-black/85 text-white text-[9px] font-bold px-1 rounded">
+                <span className="absolute bottom-1 right-1 bg-black/85 text-white text-xs font-bold px-1 rounded">
                   {downloadModal.durationString}
                 </span>
               )}
@@ -150,7 +150,7 @@ export const DownloadModal: React.FC = () => {
               <h4 className="font-semibold text-sm text-white line-clamp-2 leading-snug">
                 {downloadModal.title || t('dl.fallbackTitle')}
               </h4>
-              <p className="text-xs text-[#aaa] mt-1 truncate">
+              <p className="text-[13px] text-soft mt-1 truncate">
                 {downloadModal.channelTitle || t('watch.youtubeChannel')}
               </p>
             </div>
@@ -159,9 +159,9 @@ export const DownloadModal: React.FC = () => {
 
         <form onSubmit={handleSubmit}>
           <div className="px-5 pt-5">
-            <p className="text-xs font-semibold text-[#aaa] mb-2">{t('dl.quality')}</p>
-            <p className="text-[11px] text-[#657383] mb-2.5 leading-relaxed">{t('dl.qualityHint')}</p>
-            <div className="rounded-2xl border border-[#24303d] overflow-hidden divide-y divide-[#24303d]">
+            <p className="text-[13px] font-semibold text-soft mb-2">{t('dl.quality')}</p>
+            <p className="text-xs text-mute mb-2.5 leading-relaxed">{t('dl.qualityHint')}</p>
+            <div className="rounded-2xl border border-raise overflow-hidden divide-y divide-raise">
               {qualityOptions.map((opt) => {
                 const isSelected = resolution === opt.id;
                 const isDefault = opt.id === defaultResolution;
@@ -171,28 +171,28 @@ export const DownloadModal: React.FC = () => {
                     type="button"
                     onClick={() => setResolution(opt.id)}
                     className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition cursor-pointer ${
-                      isSelected ? 'bg-[#3d3d3d]' : 'bg-[#0f151d] hover:bg-[#18212c]'
+ isSelected ? 'bg-hover' : 'bg-surface hover:bg-raise'
                     }`}
                   >
                     <span
                       className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                        isSelected ? 'border-white' : 'border-[#657383]'
+ isSelected ? 'border-white' : 'border-mute'
                       }`}
                     >
                       {isSelected ? <span className="w-2 h-2 rounded-full bg-white" /> : null}
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-2">
-                        <span className={`text-sm font-medium ${isSelected ? 'text-white' : 'text-[#f4f7fb]'}`}>
+                        <span className={`text-sm font-medium ${isSelected ? 'text-white' : 'text-ink'}`}>
                           {opt.label}
                         </span>
                         {isDefault && (
-                          <span className="text-[10px] font-semibold text-[#aaa] bg-white/10 px-1.5 py-0.5 rounded">
+                          <span className="text-xs font-semibold text-soft bg-white/10 px-1.5 py-0.5 rounded">
                             {t('common.recommended')}
                           </span>
                         )}
                       </span>
-                      <span className="block text-[11px] text-[#888] mt-0.5">{opt.desc}</span>
+                      <span className="block text-xs text-mute mt-0.5">{opt.desc}</span>
                     </span>
                   </button>
                 );
@@ -203,8 +203,8 @@ export const DownloadModal: React.FC = () => {
           {statusMessage && (
             <div className="px-5 pt-4">
               <div
-                className={`px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 ${
-                  statusMessage.type === 'success'
+                className={`px-3 py-2.5 rounded-xl text-[13px] flex items-center gap-2 ${
+ statusMessage.type === 'success'
                     ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
                     : 'bg-rose-500/15 text-rose-300 border border-rose-500/25'
                 }`}
@@ -219,19 +219,19 @@ export const DownloadModal: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 px-5 py-4 mt-4 border-t border-[#24303d]">
+          <div className="flex items-center justify-end gap-2 px-5 py-4 mt-4 border-t border-raise">
             <button
               type="button"
               onClick={close}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium text-[#aaa] hover:text-white rounded-full hover:bg-white/5 transition cursor-pointer disabled:opacity-40"
+              className="px-4 py-2 text-[13px] font-medium text-soft hover:text-white rounded-full hover:bg-white/5 transition cursor-pointer disabled:opacity-40"
             >
               {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="bg-white hover:bg-white/90 text-black text-xs font-bold px-5 py-2.5 rounded-full flex items-center gap-1.5 shadow transition disabled:opacity-50 cursor-pointer"
+              className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-5 py-2.5 rounded-full flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

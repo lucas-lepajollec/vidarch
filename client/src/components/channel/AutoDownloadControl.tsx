@@ -80,17 +80,11 @@ export const AutoDownloadControl: React.FC<{
         onClick={() => setOpen((value) => !value)}
         disabled={busy}
         title={t('channel.autoDownload')}
-        className={`flex items-center gap-1.5 rounded-full text-xs font-semibold transition cursor-pointer disabled:opacity-60 ${
-          compact ? 'px-3 py-2' : 'px-4 py-2.5'
-        } ${
-          active
-            ? 'bg-[#ff5a67] hover:bg-[#e6002e] text-white shadow-sm'
-            : 'bg-[#18212c] hover:bg-[#23303e] text-white border border-white/5'
-        }`}
+        className="va-btn"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
         {!compact || active ? <span>{label}</span> : <span>{t('channel.autoDownload')}</span>}
-        <ChevronDown className={`w-3.5 h-3.5 ${active ? 'text-white/80' : 'text-[#aaa]'}`} />
+        <ChevronDown className="w-4 h-4 text-soft" />
       </button>
 
       <AnchoredPopover

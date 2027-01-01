@@ -8,7 +8,7 @@ interface ExpandableTextProps {
 
 export const ExpandableText: React.FC<ExpandableTextProps> = ({
   text,
-  className = 'text-xs text-[#aaa]',
+  className = 'text-[13px] text-soft',
 }) => {
   const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
@@ -46,7 +46,7 @@ export const ExpandableText: React.FC<ExpandableTextProps> = ({
             e.stopPropagation();
             setExpanded((open) => !open);
           }}
-          className="mt-0.5 text-[11px] font-semibold text-[#aaa] hover:text-white transition cursor-pointer"
+          className="mt-0.5 text-xs font-semibold text-soft hover:text-white transition cursor-pointer"
         >
           {expanded ? t('common.seeLess') : t('common.seeMore')}
         </button>

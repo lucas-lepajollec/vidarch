@@ -28,7 +28,46 @@ export interface Video {
   language?: string;
   channel_video_count?: number;
   channel_downloaded_count?: number;
+  /** Set when the video comes from a feed. */
+  feed_id?: string;
+  reason?: FeedReason | null;
 }
+
+export interface FeedReason {
+  kind: 'followed' | 'channel' | 'near' | 'topic' | 'disk';
+  label: string;
+}
+
+export interface FeedRecipe {
+  title: string;
+  goal: string;
+  channels: Array<{ id: string; title: string }>;
+  videos: string[];
+  want: string;
+  avoid: string;
+  min_minutes: number;
+  level: 'soft' | 'normal' | 'strict';
+  discovery: number;
+  daily_limit: number;
+  weight: number;
+}
+
+export interface Feed extends FeedRecipe {
+  id: string;
+  cover_video_id?: string | null;
+  /** Bundled picture, used by the public demo. */
+  cover_url?: string;
+  kept?: number;
+  rejected?: number;
+}
+
+export interface FeedQuestion {
+  feed_id: string;
+  title: string;
+  count: number;
+}
+
+export type HomeView = 'foryou' | 'following' | 'downloaded';
 
 export interface Channel {
   id: string;
@@ -109,7 +148,7 @@ export interface SystemStatus {
   isScanning: boolean;
 }
 
-export type PageRoute = 'home' | 'subscriptions' | 'library' | 'history' | 'liked' | 'playlists' | 'downloads' | 'settings' | 'watch' | 'channel' | 'search' | 'mychannel';
+export type PageRoute = 'home' | 'subscriptions' | 'library' | 'history' | 'liked' | 'playlists' | 'downloads' | 'settings' | 'watch' | 'channel' | 'search' | 'mychannel' | 'feed';
 
 export interface NavigationState {
   page: PageRoute;
@@ -118,6 +157,9 @@ export interface NavigationState {
   query?: string;
   playlistId?: string;
   playlistShuffle?: boolean;
+  /** A feed: selected on the home page, edited on its own page, or the one a video was opened from. */
+  feedId?: string;
+  view?: HomeView;
 }
 
 export interface PlaylistSummary {

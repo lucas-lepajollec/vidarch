@@ -42,23 +42,23 @@ export const PlaylistQueuePanel: React.FC<PlaylistQueuePanelProps> = ({
 
   return (
     <div
-      className={`w-full flex flex-col rounded-2xl border border-[#18212c] bg-[#0f151d] overflow-hidden ${
-        fill ? 'h-full rounded-none border-0 border-l' : ''
+      className={`w-full flex flex-col rounded-2xl border border-raise bg-surface overflow-hidden ${
+ fill ? 'h-full rounded-none border-0 border-l' : ''
       }`}
       style={!fill && maxHeight ? { maxHeight } : undefined}
     >
-      <div className="flex-shrink-0 px-3 pt-2.5 pb-2 border-b border-[#24303d]">
+      <div className="flex-shrink-0 px-3 pt-2.5 pb-2 border-b border-raise">
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-white truncate">{title}</p>
-            <p className="text-[11px] text-[#aaa] mt-0.5 tabular-nums">
+            <p className="text-xs text-soft mt-0.5 tabular-nums">
               {t('pl.queueCount', { current: index, total: videos.length })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-[#aaa] hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-full text-soft hover:text-white hover:bg-white/10 transition cursor-pointer"
             title={t('pl.closeQueue')}
           >
             <X className="w-4 h-4" />
@@ -69,7 +69,7 @@ export const PlaylistQueuePanel: React.FC<PlaylistQueuePanelProps> = ({
             type="button"
             onClick={onToggleShuffle}
             className={`p-1.5 rounded-full transition cursor-pointer ${
-              shuffle ? 'text-white bg-white/15' : 'text-[#aaa] hover:text-white hover:bg-white/10'
+ shuffle ? 'text-white bg-white/15' : 'text-soft hover:text-white hover:bg-white/10'
             }`}
             title={t('liked.shuffle')}
           >
@@ -79,7 +79,7 @@ export const PlaylistQueuePanel: React.FC<PlaylistQueuePanelProps> = ({
             type="button"
             onClick={onToggleLoop}
             className={`p-1.5 rounded-full transition cursor-pointer ${
-              loop ? 'text-white bg-white/15' : 'text-[#aaa] hover:text-white hover:bg-white/10'
+ loop ? 'text-white bg-white/15' : 'text-soft hover:text-white hover:bg-white/10'
             }`}
             title={t('pl.loop')}
           >
@@ -98,15 +98,15 @@ export const PlaylistQueuePanel: React.FC<PlaylistQueuePanelProps> = ({
               type="button"
               onClick={() => onPlay(item.id)}
               className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 text-left transition cursor-pointer ${
-                active ? 'bg-white/10' : 'hover:bg-white/5'
+ active ? 'bg-white/10' : 'hover:bg-white/5'
               }`}
             >
-              <span className={`w-4 text-center text-[10px] tabular-nums flex-shrink-0 ${
-                active ? 'text-white font-semibold' : 'text-[#657383]'
+              <span className={`w-4 text-center text-xs tabular-nums flex-shrink-0 ${
+ active ? 'text-white font-semibold' : 'text-mute'
               }`}>
                 {idx + 1}
               </span>
-              <div className="relative w-28 aspect-video rounded-lg overflow-hidden bg-[#222] flex-shrink-0">
+              <div className="relative w-28 aspect-video rounded-lg overflow-hidden bg-raise flex-shrink-0">
                 {item.thumbnail_url || item.local_thumbnail_path ? (
                   <MediaThumb
                     video={item}
@@ -114,23 +114,23 @@ export const PlaylistQueuePanel: React.FC<PlaylistQueuePanelProps> = ({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[#666]">
+                  <div className="w-full h-full flex items-center justify-center text-mute">
                     {playlist.id === 'liked' ? <ThumbsUp className="w-4 h-4" /> : <ListVideo className="w-4 h-4" />}
                   </div>
                 )}
                 {item.duration_string && (
-                  <span className="absolute bottom-0.5 right-0.5 bg-black/85 text-white text-[9px] font-bold px-1 rounded">
+                  <span className="absolute bottom-0.5 right-0.5 bg-black/85 text-white text-xs font-bold px-1 rounded">
                     {item.duration_string}
                   </span>
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`text-xs font-semibold line-clamp-2 leading-snug ${
-                  active ? 'text-white' : 'text-[#f4f7fb]'
+                <p className={`text-[13px] font-semibold line-clamp-2 leading-snug ${
+ active ? 'text-white' : 'text-ink'
                 }`}>
                   {item.title}
                 </p>
-                <p className="text-[11px] text-[#aaa] mt-0.5 truncate">{item.channel_title}</p>
+                <p className="text-xs text-soft mt-0.5 truncate">{item.channel_title}</p>
               </div>
             </button>
           );

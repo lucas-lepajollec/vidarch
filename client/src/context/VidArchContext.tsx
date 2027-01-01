@@ -1,6 +1,6 @@
 /* oxlint-disable react/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import type { Channel, DownloadTask, SystemStatus, PageRoute, NavigationState, AuthStatus } from '../types';
+import type { Channel, DownloadTask, Feed, FeedQuestion, SystemStatus, PageRoute, NavigationState, AuthStatus } from '../types';
 import { navToPath, pathToNav } from '../utils/routes';
 import { parseQualityNote } from '../utils/qualityNote';
 import { readRequestedLanguage, useI18n } from '../i18n/I18nProvider';
@@ -30,7 +30,7 @@ export interface DownloadModalConfig {
 
 interface VidArchContextType {
   nav: NavigationState;
-  goTo: (page: PageRoute, params?: { videoId?: string; channelId?: string; query?: string; playlistId?: string; playlistShuffle?: boolean }) => void;
+  goTo: (page: PageRoute, params?: Omit<NavigationState, 'page'>) => void;
   goBack: () => void;
   subscriptions: Channel[];
   refreshSubscriptions: () => Promise<void>;
@@ -61,6 +61,11 @@ interface VidArchContextType {
   markAuthenticated: () => void;
   logout: () => Promise<void>;
   localOnly: boolean;
+  settings: Record<string, string>;
+  updateSettings: (patch: Record<string, string>) => Promise<void>;
+  feeds: Feed[];
+  feedQuestion: FeedQuestion | null;
+  refreshFeeds: () => Promise<void>;
   scanEnabled: boolean;
   uiLanguage: UiLanguage;
   setLocalOnly: (value: boolean) => Promise<void>;
@@ -84,6 +89,9 @@ interface DownloadQueueContextType {
     resolution?: string;
   }) => Promise<void>;
 }
+
+/** Lets a page know it was reached with the browser's back button, to restore its scroll. */
+export const navigation = { wentBack: false };
 
 const VidArchContext = createContext<VidArchContextType | null>(null);
 const DownloadQueueContext = createContext<DownloadQueueContextType | null>(null);
@@ -258,6 +266,9 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isEditChannelModalOpen, setIsEditChannelModalOpen] = useState(false);
   const [editingChannel, setEditingChannel] = useState<Channel | null>(null);
   const [dataVersion, setDataVersion] = useState(0);
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  const [feeds, setFeeds] = useState<Feed[]>([]);
+  const [feedQuestion, setFeedQuestion] = useState<FeedQuestion | null>(null);
   const [localOnly, setLocalOnlyState] = useState(false);
   const [scanEnabled, setScanEnabledState] = useState(true);
   const [downloadNotice, setDownloadNotice] = useState<DownloadQualityNotice | null>(null);
@@ -273,6 +284,23 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
       body: JSON.stringify(patch),
     });
     if (!res.ok) throw new Error('Failed to save settings');
+  }, []);
+
+  const updateSettings = useCallback(async (patch: Record<string, string>) => {
+    setSettings((previous) => ({ ...previous, ...patch }));
+    await persistSettings(patch);
+  }, [persistSettings]);
+
+  const refreshFeeds = useCallback(async () => {
+    try {
+      const res = await fetch('/api/feeds');
+      if (!res.ok) return;
+      const data = await res.json();
+      setFeeds(data.feeds || []);
+      setFeedQuestion(data.question || null);
+    } catch (err) {
+      console.error('Error fetching feeds:', err);
+    }
   }, []);
 
   const setLocalOnly = useCallback(async (value: boolean) => {
@@ -332,14 +360,15 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setEditingChannel(null);
   }, []);
 
-  const goTo = useCallback((page: PageRoute, params?: { videoId?: string; channelId?: string; query?: string; playlistId?: string; playlistShuffle?: boolean }) => {
+  const goTo = useCallback((page: PageRoute, params?: Omit<NavigationState, 'page'>) => {
     const nextState: NavigationState = { page, ...params };
     setNav(nextState);
     const path = navToPath(nextState);
     if (window.location.pathname + window.location.search !== path) {
       window.history.pushState(nextState, '', path);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigation.wentBack = false;
+    window.scrollTo({ top: 0 });
   }, []);
 
   const goBack = useCallback(() => {
@@ -351,7 +380,10 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [goTo]);
 
   useEffect(() => {
+    window.history.scrollRestoration = 'manual';
     const onPop = () => {
+      navigation.wentBack = true;
+      window.scrollTo({ top: 0 });
       setNav(pathToNav(window.location.pathname, window.location.search));
     };
     window.addEventListener('popstate', onPop);
@@ -398,6 +430,7 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data) return;
+        setSettings(data);
         setLocalOnlyState(data.local_only === 'true');
         setScanEnabledState(data.scan_enabled !== 'false');
         const requestedLanguage = readRequestedLanguage();
@@ -476,7 +509,8 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
     refreshSubscriptions();
     refreshSystemStatus();
     refreshMyChannel();
-  }, [refreshSubscriptions, refreshSystemStatus, refreshMyChannel, auth.loading, auth.required, auth.authenticated]);
+    refreshFeeds();
+  }, [refreshFeeds, refreshSubscriptions, refreshSystemStatus, refreshMyChannel, auth.loading, auth.required, auth.authenticated]);
 
   // Trigger manual scanner
   const triggerScan = useCallback(async () => {
@@ -610,6 +644,11 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
     refreshAuth,
     markAuthenticated,
     logout,
+    settings,
+    updateSettings,
+    feeds,
+    feedQuestion,
+    refreshFeeds,
     localOnly,
     scanEnabled,
     uiLanguage: language,
@@ -624,6 +663,7 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
     closeDownloadModal, isImportModalOpen, openImportModal, closeImportModal, myChannel, myChannels,
     refreshMyChannel, setActiveOwnerChannel, isEditChannelModalOpen, editingChannel, openEditChannelModal,
     closeEditChannelModal, dataVersion, notifyDataChanged, auth, refreshAuth, markAuthenticated, logout,
+    settings, updateSettings, feeds, feedQuestion, refreshFeeds,
     localOnly, scanEnabled, language, setLocalOnly, setScanEnabled, setUiLanguage, downloadNotice,
     dismissDownloadNotice,
   ]);

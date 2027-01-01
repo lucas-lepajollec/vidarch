@@ -27,6 +27,8 @@ import historyRoutes from './routes/history.js';
 import importRoutes from './routes/import.js';
 import authRoutes from './routes/auth.js';
 import playlistsRoutes from './routes/playlists.js';
+import feedsRoutes from './routes/feeds.js';
+import streamRoutes from './routes/stream.js';
 
 initDatabase();
 
@@ -50,9 +52,11 @@ app.use(helmet({
         "https://*.googleusercontent.com",
         "https://*.youtube.com",
       ],
-      mediaSrc: ["'self'", "blob:"],
+      mediaSrc: ["'self'", "blob:", "data:"],
       connectSrc: ["'self'"],
-      frameSrc: ["'none'"],
+      // Official player, used only as a fallback or when chosen in the settings.
+      frameSrc: ['https://www.youtube-nocookie.com'],
+      workerSrc: ["'self'", 'blob:'],
       objectSrc: ["'none'"],
       upgradeInsecureRequests: null,
     },
@@ -67,7 +71,7 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 const globalApiLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 180,
+  max: 400,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Trop de requêtes, veuillez réessayer dans quelques instants.' },
@@ -98,7 +102,8 @@ app.use(authGuard);
 
 const mediaProxyLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 120,
+  // An endless page of thumbnails and avatars goes well past a hundred images a minute.
+  max: 900,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Limite de médias atteinte, veuillez patienter une minute.' },
@@ -142,6 +147,14 @@ app.get('/media/banner/:id', mediaProxyLimiter, async (req, res) => {
   }
 });
 
+const streamLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 900,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/media/stream', streamLimiter, streamRoutes);
+
 app.use('/media/downloads', express.static(DOWNLOADS_DIR, {
   setHeaders: (res) => {
     res.setHeader('Accept-Ranges', 'bytes');
@@ -162,6 +175,7 @@ app.use('/api/system', systemRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/import', importRoutes);
 app.use('/api/playlists', playlistsRoutes);
+app.use('/api/feeds', feedsRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString() });

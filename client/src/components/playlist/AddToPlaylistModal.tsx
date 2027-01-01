@@ -129,24 +129,24 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 "
       onClick={(e) => {
         if (e.target === e.currentTarget && !isCreating) onClose();
       }}
     >
       <div
-        className="w-full max-w-md bg-[#111821] border border-[#23303e] rounded-3xl shadow-2xl overflow-hidden text-[#f4f7fb]"
+        className="w-full max-w-md bg-surface border border-hover rounded-3xl overflow-hidden text-ink"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#24303d]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-raise">
           <div>
             <h3 className="text-base font-bold text-white tracking-tight">{t('pl.saveTo')}</h3>
-            <p className="text-xs text-[#aaa] mt-0.5">{t('pl.saveToHint')}</p>
+            <p className="text-[13px] text-soft mt-0.5">{t('pl.saveToHint')}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-[#aaa] hover:text-white flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-soft hover:text-white flex items-center justify-center transition cursor-pointer"
             title={t('common.close')}
           >
             <X className="w-4 h-4" />
@@ -155,7 +155,7 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
 
         <div className="max-h-[min(60vh,420px)] overflow-y-auto px-2 py-2">
           {isLoading ? (
-            <div className="flex items-center justify-center py-10 text-[#aaa]">
+            <div className="flex items-center justify-center py-10 text-soft">
               <Loader2 className="w-5 h-5 animate-spin" />
             </div>
           ) : (
@@ -169,7 +169,7 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
                   disabled={busyId === playlist.id}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl hover:bg-white/5 transition cursor-pointer text-left disabled:opacity-60"
                 >
-                  <div className="relative w-16 aspect-video rounded-lg overflow-hidden bg-[#0c1118] flex-shrink-0">
+                  <div className="relative w-16 aspect-video rounded-lg overflow-hidden bg-surface flex-shrink-0">
                     {playlist.cover_video_id || playlist.cover_thumb ? (
                       <MediaThumb
                         video={{
@@ -182,20 +182,20 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#888]">
+                      <div className="w-full h-full flex items-center justify-center text-mute">
                         {playlist.id === 'liked' ? <ThumbsUp className="w-4 h-4" /> : <ListPlus className="w-4 h-4" />}
                       </div>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-white truncate">{playlistTitle(playlist, t)}</p>
-                    <p className="text-[11px] text-[#aaa] mt-0.5">
+                    <p className="text-xs text-soft mt-0.5">
                       {t('pl.videoCount', { count: playlist.video_count })}
                     </p>
                   </div>
                   <span
                     className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${
-                      inList ? 'bg-white border-white text-black' : 'border-[#657383] text-transparent'
+ inList ? 'bg-white border-white text-black' : 'border-mute text-transparent'
                     }`}
                   >
                     {busyId === playlist.id ? (
@@ -210,7 +210,7 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
           )}
         </div>
 
-        <div className="border-t border-[#24303d] px-4 py-3">
+        <div className="border-t border-raise px-4 py-3">
           {creating ? (
             <form onSubmit={createAndAdd} className="flex items-center gap-2">
               <input
@@ -219,12 +219,12 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
                 onChange={(e) => setNewTitle(e.target.value)}
                 maxLength={80}
                 placeholder={t('pl.namePlaceholder')}
-                className="flex-1 min-w-0 bg-[#0f151d] border border-[#23303e] rounded-full px-3.5 py-2 text-sm text-white placeholder:text-[#657383] outline-none focus:border-white/40"
+                className="flex-1 min-w-0 bg-surface border border-hover rounded-full px-3.5 py-2 text-sm text-white placeholder:text-mute outline-none focus:border-white/40"
               />
               <button
                 type="submit"
                 disabled={!newTitle.trim() || isCreating}
-                className="px-3.5 py-2 rounded-full bg-white text-black text-xs font-bold disabled:opacity-40 cursor-pointer"
+                className="px-3.5 py-2 rounded-full bg-white text-black text-[13px] font-bold disabled:opacity-40 cursor-pointer"
               >
                 {isCreating ? t('common.saving') : t('pl.createAction')}
               </button>

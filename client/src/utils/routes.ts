@@ -22,6 +22,7 @@ export function navToPath(nav: NavigationState): string {
       const q = new URLSearchParams();
       if (nav.playlistId) q.set('list', nav.playlistId);
       if (nav.playlistShuffle) q.set('shuffle', '1');
+      if (nav.feedId) q.set('feed', nav.feedId);
       const qs = q.toString();
       return `/watch/${encodeURIComponent(nav.videoId)}${qs ? `?${qs}` : ''}`;
     }
@@ -39,8 +40,11 @@ export function navToPath(nav: NavigationState): string {
         : '/playlists';
     case 'liked':
       return '/playlists/liked';
+    case 'feed':
+      return `/feeds/${encodeURIComponent(nav.feedId || 'new')}`;
     case 'home':
-      return '/';
+      if (nav.view && nav.view !== 'foryou') return `/?view=${nav.view}`;
+      return nav.feedId ? `/?feed=${encodeURIComponent(nav.feedId)}` : '/';
     default:
       return `/${nav.page}`;
   }
@@ -50,7 +54,17 @@ export function pathToNav(pathname: string, search = ''): NavigationState {
   const params = new URLSearchParams(search);
   const raw = pathname.replace(/\/+$/, '') || '/';
 
-  if (raw === '/' || raw === '') return { page: 'home' };
+  if (raw === '/' || raw === '') {
+    const view = params.get('view');
+    return {
+      page: 'home',
+      view: view === 'following' || view === 'downloaded' ? view : undefined,
+      feedId: params.get('feed') || undefined,
+    };
+  }
+
+  const feed = raw.match(/^\/feeds\/(.+)$/);
+  if (feed) return { page: 'feed', feedId: decodeURIComponent(feed[1]) };
   if (raw === '/search') return { page: 'search', query: params.get('q') || '' };
 
   if (raw === '/my-channel') return { page: 'mychannel' };
@@ -62,6 +76,7 @@ export function pathToNav(pathname: string, search = ''): NavigationState {
       videoId: decodeURIComponent(watch[1]),
       playlistId: params.get('list') || undefined,
       playlistShuffle: params.get('shuffle') === '1',
+      feedId: params.get('feed') || undefined,
     };
   }
 

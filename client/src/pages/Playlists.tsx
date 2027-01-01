@@ -69,27 +69,27 @@ export const Playlists: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 w-full px-4 sm:px-6 pt-6 pb-8 space-y-6">
+    <div className="flex-1 w-full px-4 sm:px-6 lg:pl-4 lg:pr-8 pt-2 pb-10 space-y-6">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">{t('pl.title')}</h1>
-          <p className="text-xs text-[#aaa] mt-1">{t('pl.subtitle')}</p>
+          <h1 className="va-title">{t('pl.title')}</h1>
+          <p className="text-[13px] text-soft mt-1">{t('pl.subtitle')}</p>
         </div>
       </div>
 
       {isLoading && playlists.length === 0 ? (
         <div className="flex items-center justify-center min-h-[40vh]">
-          <div className="w-10 h-10 border-2 border-[#ff5a67] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-2 border-brand border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
+        <div className="va-grid">
           {playlists.map((playlist) => (
             <div
               key={playlist.id}
               onClick={() => goTo('playlists', { playlistId: playlist.id })}
               className="text-left group cursor-pointer"
             >
-              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#222] shadow-md">
+              <div className="relative w-full aspect-video rounded-[14px] overflow-hidden bg-surface">
                 {playlist.cover_video_id || playlist.cover_thumb ? (
                   <MediaThumb
                     video={{
@@ -103,19 +103,19 @@ export const Playlists: React.FC = () => {
                   />
                 ) : (
                   <div className={`w-full h-full flex items-center justify-center ${
-                    playlist.id === 'liked'
-                      ? 'bg-gradient-to-br from-[#3d1a1a] via-[#1c1818] to-[#0c1118] text-[#ff5a67]'
-                      : 'bg-gradient-to-br from-[#2a2a2a] to-[#0c1118] text-[#aaa]'
+ playlist.id === 'liked'
+                      ? 'text-soft'
+                      : 'text-soft'
                   }`}>
                     {playlist.id === 'liked' ? <ThumbsUp className="w-10 h-10" /> : <ListVideo className="w-10 h-10" />}
                   </div>
                 )}
-                <div className="absolute inset-y-0 right-0 w-[28%] bg-black/65 backdrop-blur-[2px] flex flex-col items-center justify-center text-white">
+                <div className="absolute inset-y-0 right-0 w-[28%] bg-black/65 flex flex-col items-center justify-center text-white">
                   <ListVideo className="w-5 h-5 mb-1" />
                   <span className="text-sm font-bold tabular-nums">{playlist.video_count}</span>
                 </div>
                 {playlist.id === 'liked' && (
-                  <span className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/70 border border-white/10 flex items-center justify-center text-[#73c7e8]">
+                  <span className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/70 flex items-center justify-center text-ink">
                     <ThumbsUp className="w-3.5 h-3.5 fill-current" />
                   </span>
                 )}
@@ -123,17 +123,17 @@ export const Playlists: React.FC = () => {
                   <button
                     type="button"
                     onClick={(e) => deletePlaylist(playlist, e)}
-                    className="absolute top-2 left-2 p-1.5 rounded-full bg-black/70 text-[#aaa] hover:text-rose-400 opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                    className="absolute top-2 left-2 p-1.5 rounded-full bg-black/70 text-soft hover:text-rose-400 opacity-0 group-hover:opacity-100 transition cursor-pointer"
                     title={t('common.delete')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
-              <h3 className="mt-3 text-sm font-semibold text-[#f4f7fb] group-hover:text-white line-clamp-2 leading-snug">
+              <h3 className="mt-3 text-sm font-semibold text-ink group-hover:text-white line-clamp-2 leading-snug">
                 {displayTitle(playlist, t)}
               </h3>
-              <p className="text-xs text-[#aaa] mt-1">{t('pl.videoCount', { count: playlist.video_count })}</p>
+              <p className="text-[13px] text-soft mt-1">{t('pl.videoCount', { count: playlist.video_count })}</p>
             </div>
           ))}
 
@@ -141,7 +141,7 @@ export const Playlists: React.FC = () => {
             {creating ? (
               <form
                 onSubmit={createPlaylist}
-                className="w-full aspect-video rounded-xl border border-white/15 bg-[#0f151d] p-4 flex flex-col justify-center gap-3"
+                className="w-full aspect-video rounded-[14px] bg-surface p-4 flex flex-col justify-center gap-3"
               >
                 <input
                   autoFocus
@@ -149,13 +149,13 @@ export const Playlists: React.FC = () => {
                   onChange={(e) => setNewTitle(e.target.value)}
                   maxLength={80}
                   placeholder={t('pl.namePlaceholder')}
-                  className="w-full bg-[#0c1118] border border-[#23303e] rounded-full px-3.5 py-2 text-sm text-white placeholder:text-[#657383] outline-none focus:border-white/40"
+                  className="w-full h-11 bg-raise rounded-full px-4 text-[15px] text-ink placeholder:text-mute"
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"
                     disabled={!newTitle.trim() || isSaving}
-                    className="flex-1 bg-white text-black text-xs font-bold py-2 rounded-full disabled:opacity-40 cursor-pointer"
+                    className="va-btn is-primary flex-1"
                   >
                     {isSaving ? t('common.saving') : t('pl.createAction')}
                   </button>
@@ -165,7 +165,7 @@ export const Playlists: React.FC = () => {
                       setCreating(false);
                       setNewTitle('');
                     }}
-                    className="px-3 py-2 rounded-full bg-[#18212c] text-xs font-semibold text-[#aaa] hover:text-white cursor-pointer"
+                    className="va-btn"
                   >
                     {t('common.cancel')}
                   </button>
@@ -175,7 +175,7 @@ export const Playlists: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="w-full aspect-video rounded-xl border border-dashed border-white/20 hover:border-white/40 bg-[#0f151d]/60 hover:bg-[#16202a] flex flex-col items-center justify-center gap-2 text-[#aaa] hover:text-white transition cursor-pointer"
+                className="w-full aspect-video rounded-[14px] bg-surface hover:bg-raise flex flex-col items-center justify-center gap-2 text-soft hover:text-white transition cursor-pointer"
               >
                 <span className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center">
                   <Plus className="w-5 h-5" />

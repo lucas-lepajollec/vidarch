@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Lock,
   Globe,
+  CirclePlay,
   Tv2,
   Database
 } from 'lucide-react';
@@ -24,14 +25,14 @@ import { useI18n } from '../i18n/I18nProvider';
 import { UI_LANGUAGES } from '../i18n/messages';
 import { LinkedChannelsSettings } from '../components/channel/LinkedChannelsSettings';
 
-type SettingsTab = 'language' | 'channels' | 'general' | 'scanner' | 'cookies' | 'storage' | 'system' | 'security';
+type SettingsTab = 'playback' | 'language' | 'channels' | 'general' | 'scanner' | 'cookies' | 'storage' | 'system' | 'security';
 
 export const Settings: React.FC = () => {
-  const { systemStatus, refreshSystemStatus, triggerScan, isScanning, subscriptions, goBack, auth, refreshAuth, logout, localOnly, setLocalOnly, scanEnabled, setScanEnabled, uiLanguage, setUiLanguage } = useMyTube();
+  const { systemStatus, refreshSystemStatus, triggerScan, isScanning, subscriptions, goBack, auth, refreshAuth, logout, localOnly, setLocalOnly, scanEnabled, setScanEnabled, uiLanguage, setUiLanguage, settings, updateSettings } = useMyTube();
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [activeTab, setActiveTab] = useState<SettingsTab>('language');
+  const [activeTab, setActiveTab] = useState<SettingsTab>('playback');
   const [mobileView, setMobileView] = useState<'menu' | 'detail'>('menu');
   const [isUpdatingYtdlp, setIsUpdatingYtdlp] = useState(false);
   const [updateMessage, setUpdateMessage] = useState<string | null>(null);
@@ -198,7 +199,7 @@ export const Settings: React.FC = () => {
   };
 
   const navItems: Array<{ id: SettingsTab; label: string; icon: React.FC<{ className?: string }> }> = [
-    { id: 'language', label: t('settings.tabLanguage'), icon: Globe },
+    { id: 'playback', label: t('settings.tabPlayback'), icon: CirclePlay },
     { id: 'channels', label: t('settings.tabChannels'), icon: Tv2 },
     { id: 'general', label: t('settings.tabGeneral'), icon: Sliders },
     ...(!localOnly ? [{ id: 'scanner' as SettingsTab, label: t('settings.tabScanner'), icon: Radio }] : []),
@@ -206,7 +207,31 @@ export const Settings: React.FC = () => {
     { id: 'storage', label: t('settings.tabStorage'), icon: HardDrive },
     { id: 'system', label: t('settings.tabSystem'), icon: Cpu },
     { id: 'security', label: t('settings.tabSecurity'), icon: Lock },
+    { id: 'language', label: t('settings.uiLanguage'), icon: Globe },
   ];
+
+  const savePlayback = (key: string, value: string) => {
+    updateSettings({ [key]: value })
+      .then(() => showToast(t('settings.saved')))
+      .catch((err) => showToast(t('settings.errorPrefix', { msg: err.message })));
+  };
+  const playbackText = (label: string, hint: string) => (
+    <span><span className="block text-base font-semibold tracking-tight">{label}</span><span className="block text-sm text-soft">{hint}</span></span>
+  );
+  const playbackRow = (key: string, label: string, hint: string, fallback: string, options: Array<[string, string]>) => (
+    <label key={key} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+      {playbackText(label, hint)}
+      <select className="va-select" value={settings[key] || fallback} onChange={(event) => savePlayback(key, event.target.value)}>
+        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select>
+    </label>
+  );
+  const playbackSwitch = (key: string, label: string, hint: string, fallback: boolean) => (
+    <label key={key} className="flex items-center justify-between gap-8 cursor-pointer">
+      {playbackText(label, hint)}
+      <input type="checkbox" role="switch" className="va-switch" checked={(settings[key] ?? String(fallback)) === 'true'} onChange={(event) => savePlayback(key, String(event.target.checked))} />
+    </label>
+  );
 
   const openMobileTab = (tab: SettingsTab) => {
     setActiveTab(tab);
@@ -215,11 +240,11 @@ export const Settings: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row min-h-[calc(100vh-3.5rem)] text-[#f4f7fb]">
+    <div className="flex-1 flex flex-col text-ink">
       {/* Toast Notification */}
       {toastMessage && (
-        <div role="status" aria-live="polite" className="fixed bottom-6 right-6 z-50 bg-[#111821] border border-[#23303e] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-2 duration-150">
-          <div className="w-2 h-2 rounded-full bg-[#73c7e8]" aria-hidden="true" />
+        <div role="status" aria-live="polite" className="fixed bottom-6 right-6 z-50 bg-surface border border-hover text-white text-[13px] font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <div className="w-2 h-2 rounded-full bg-ink" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -228,7 +253,7 @@ export const Settings: React.FC = () => {
       <section className={`${mobileView === 'menu' ? 'block' : 'hidden'} md:hidden w-full px-4 py-5 sm:px-6`}>
         <button
           onClick={goBack}
-          className="flex items-center gap-2 text-xs font-semibold text-[#9ba9b8] hover:text-white py-2 rounded-lg transition cursor-pointer"
+          className="flex items-center gap-2 text-[13px] font-semibold text-soft hover:text-white py-2 rounded-lg transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{t('settings.back')}</span>
@@ -245,86 +270,96 @@ export const Settings: React.FC = () => {
               <button
                 key={item.id}
                 onClick={() => openMobileTab(item.id)}
-                className="w-full min-h-16 flex items-center gap-3.5 px-4 py-3.5 rounded-2xl border border-[#1d2834] bg-[#0f151d] hover:bg-[#141d27] text-left transition cursor-pointer"
+                className="w-full min-h-16 flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-surface hover:bg-surface text-left transition cursor-pointer"
               >
-                <span className="w-9 h-9 rounded-xl bg-[#18212c] text-[#b7c2ce] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-raise text-soft flex items-center justify-center shrink-0">
                   <Icon className="w-[18px] h-[18px]" />
                 </span>
-                <span className="flex-1 min-w-0 text-sm font-semibold text-[#f4f7fb]">{item.label}</span>
-                <ChevronRight className="w-4 h-4 text-[#657383] shrink-0" />
+                <span className="flex-1 min-w-0 text-sm font-semibold text-ink">{item.label}</span>
+                <ChevronRight className="w-4 h-4 text-mute shrink-0" />
               </button>
             );
           })}
         </nav>
       </section>
 
-      {/* Persistent settings navigation on desktop. */}
-      <aside className="hidden md:block w-64 border-r border-[#18212c] px-6 pt-8 pb-6 flex-shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto no-scrollbar bg-[#090d12]">
-        <div className="flex flex-col items-stretch gap-6 mb-8">
-          <button
-            onClick={goBack}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#aaa] hover:text-white px-2 py-1.5 rounded-lg hover:bg-[#18212c] transition cursor-pointer self-start"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t('settings.back')}</span>
-          </button>
-
-          <h2 className="text-sm font-bold uppercase tracking-wider px-3 text-[#aaa]">
-            {t('settings.title')}
-          </h2>
-        </div>
-
-        <nav className="flex flex-col gap-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? 'bg-[#18212c] text-white font-bold'
-                    : 'text-[#aaa] hover:bg-[#0f151d] hover:text-white'
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-[#657383]'}`} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+      {/* Every section stays one click away on desktop. */}
+      <div className="hidden md:block pl-4 pr-8 pt-2 space-y-5">
+        <p className="va-title">{t('settings.title')}</p>
+        <nav aria-label={t('settings.title')} className="flex flex-wrap gap-2">
+          {navItems.map((item) => (
+            <button key={item.id} type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`va-chip ${activeTab === item.id ? 'is-active' : ''}`}>{item.label}</button>
+          ))}
         </nav>
-      </aside>
+      </div>
 
       {/* Main Content Area */}
-      <div className={`${mobileView === 'detail' ? 'block' : 'hidden'} md:block flex-1 p-4 sm:p-6 md:p-10 max-w-4xl`}>
-        <div className="md:hidden mb-6 pb-4 border-b border-[#18212c]">
+      <div className={`${mobileView === 'detail' ? 'block' : 'hidden'} md:block flex-1 p-4 sm:p-6 md:pl-4 md:pt-8 max-w-4xl`}>
+        <div className="md:hidden mb-4">
           <button
             onClick={() => {
               setMobileView('menu');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex items-center gap-2 text-sm font-semibold text-[#d8dfe7] hover:text-white py-1.5 cursor-pointer"
+            className="flex items-center gap-2 text-sm font-semibold text-ink hover:text-white py-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{t('settings.title')}</span>
           </button>
         </div>
         
+        {activeTab === 'playback' && (
+          <div className="space-y-10">
+            <section className="space-y-4">
+              <h1 className="text-xl font-semibold tracking-tight">{t('nav.mode')}</h1>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {([[false, Globe, t('nav.modeOnline'), t('settings.modeOnlineHint')], [true, HardDrive, t('nav.modeLocal'), t('settings.modeLocalHint')]] as const).map(([value, Icon, label, hint]) => {
+                  const active = localOnly === value;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => { if (!active) { void setLocalOnly(value); showToast(t('settings.saved')); } }}
+                      className={`min-h-44 p-5 rounded-[18px] text-left flex flex-col justify-between gap-6 transition-colors ${active ? (value ? 'bg-brand text-[#16070a]' : 'bg-ink text-ground') : 'bg-surface hover:bg-raise'}`}
+                    >
+                      <Icon className="w-7 h-7" strokeWidth={1.75} />
+                      <span><span className="block text-[17px] font-semibold tracking-tight">{label}</span><span className="block mt-1 text-sm">{hint}</span></span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {!localOnly && (
+              <section className="space-y-6">
+                <h2 className="text-xl font-semibold tracking-tight">{t('settings.onlinePlayback')}</h2>
+                {playbackRow('stream_player', t('settings.player'), t('settings.playerHint'), 'vidarch', [['vidarch', t('settings.playerVidArch')], ['youtube', t('settings.playerYouTube')], ['off', t('settings.playerOff')]])}
+                {settings.stream_player !== 'youtube' && settings.stream_player !== 'off' && (
+                  <>
+                    {playbackRow('stream_max_height', t('settings.streamQuality'), t('settings.streamQualityHint'), '1080', ['480', '720', '1080', '1440', '2160'].map((height) => [height, `${height}p`] as [string, string]))}
+                    {playbackSwitch('stream_fallback', t('settings.streamFallback'), t('settings.streamFallbackHint'), true)}
+                  </>
+                )}
+                {playbackSwitch('download_liked', t('settings.downloadLiked'), t('settings.downloadLikedHint'), false)}
+              </section>
+            )}
+          </div>
+        )}
+
         {/* TAB 1: GÉNÉRAL */}
         {activeTab === 'language' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.tabLanguage')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">{t('settings.uiLanguageHint')}</p>
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.tabLanguage')}</h1>
+              <p className="text-[13px] text-soft mt-1">{t('settings.uiLanguageHint')}</p>
             </div>
 
-            <div className="divide-y divide-[#18212c] border-t border-b border-[#18212c]">
+            <div className="space-y-1">
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5 max-w-lg">
                   <span id="settings-ui-language-label" className="text-sm font-semibold text-white block">{t('settings.uiLanguage')}</span>
-                  <span className="text-xs text-[#aaa] block">{t('settings.uiLanguageHint')}</span>
+                  <span className="text-[13px] text-soft block">{t('settings.uiLanguageHint')}</span>
                 </div>
                 <select
                   aria-labelledby="settings-ui-language-label"
@@ -341,30 +376,6 @@ export const Settings: React.FC = () => {
                   ))}
                 </select>
               </div>
-
-              <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-0.5 max-w-lg">
-                  <span id="settings-local-only-label" className="text-sm font-semibold text-white block">{t('settings.localOnly')}</span>
-                  <span className="text-xs text-[#aaa] block">{t('settings.localOnlyHint')}</span>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={localOnly}
-                  aria-labelledby="settings-local-only-label"
-                  onClick={() => { setLocalOnly(!localOnly); showToast(t('settings.saved')); }}
-                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    localOnly ? 'bg-[#ff5a67]' : 'bg-[#18212c]'
-                  }`}
-                  title={localOnly ? t('settings.localOnlyOn') : t('settings.localOnlyOff')}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      localOnly ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
             </div>
           </div>
         )}
@@ -372,8 +383,8 @@ export const Settings: React.FC = () => {
         {activeTab === 'channels' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.channelsTitle')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">{t('settings.channelsHint')}</p>
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.channelsTitle')}</h1>
+              <p className="text-[13px] text-soft mt-1">{t('settings.channelsHint')}</p>
             </div>
             <LinkedChannelsSettings />
           </div>
@@ -382,18 +393,18 @@ export const Settings: React.FC = () => {
         {activeTab === 'general' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.generalTitle')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.generalTitle')}</h1>
+              <p className="text-[13px] text-soft mt-1">
                 {t('settings.generalHint')}
               </p>
             </div>
 
-            <div className="divide-y divide-[#18212c] border-t border-b border-[#18212c]">
+            <div className="space-y-1">
               {/* Row: Résolution par défaut */}
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <span id="settings-default-quality-label" className="text-sm font-semibold text-white block">{t('settings.defaultQuality')}</span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {t('settings.defaultQualityHint')}
                   </span>
                 </div>
@@ -422,7 +433,7 @@ export const Settings: React.FC = () => {
                   <span id="settings-auto-download-label" className="text-sm font-semibold text-white block">
                     {t('settings.autoDownload')}
                   </span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {t('settings.autoDownloadHint')}
                   </span>
                 </div>
@@ -439,11 +450,11 @@ export const Settings: React.FC = () => {
                       handleSaveGeneralSettings(scanInterval, defaultResolution, nextVal);
                     }}
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      autoDownloadNewSubs ? 'bg-[#ff5a67]' : 'bg-[#18212c]'
+ autoDownloadNewSubs ? 'bg-brand' : 'bg-raise'
                     }`}
                   >
                     <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white ring-0 transition duration-200 ease-in-out ${
                         autoDownloadNewSubs ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
@@ -457,7 +468,7 @@ export const Settings: React.FC = () => {
                   <span id="settings-concurrent-label" className="text-sm font-semibold text-white block">
                     {t('settings.concurrentDl')}
                   </span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {t('settings.concurrentDlHint')}
                   </span>
                 </div>
@@ -484,7 +495,7 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.mediaFolder')}</span>
-                  <span className="text-xs text-[#aaa] block font-mono text-[11px]">
+                  <span className="text-[13px] text-soft block text-xs">
                     {systemStatus?.downloadsDir || 'downloads/'}
                   </span>
                 </div>
@@ -492,9 +503,9 @@ export const Settings: React.FC = () => {
                 <div className="flex-shrink-0">
                   <button
                     onClick={handleCopyPath}
-                    className="bg-[#18212c] hover:bg-[#23303e] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5"
+                    className="bg-raise hover:bg-hover text-white text-[13px] font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5"
                   >
-                    {copiedPath ? <Check className="w-3.5 h-3.5 text-[#73c7e8]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedPath ? <Check className="w-3.5 h-3.5 text-ink" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedPath ? t('settings.copied') : t('settings.copy')}</span>
                   </button>
                 </div>
@@ -507,17 +518,17 @@ export const Settings: React.FC = () => {
         {activeTab === 'scanner' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.scannerTitle')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.scannerTitle')}</h1>
+              <p className="text-[13px] text-soft mt-1">
                 {t('settings.scannerHint')}
               </p>
             </div>
 
-            <div className="divide-y divide-[#18212c] border-t border-b border-[#18212c]">
+            <div className="space-y-1">
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5 max-w-lg">
                   <span id="settings-scan-enabled-label" className="text-sm font-semibold text-white block">{t('settings.scanEnabled')}</span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {scanEnabled ? t('settings.scanEnabledHint') : t('settings.scanEnabledOffHint')}
                   </span>
                 </div>
@@ -529,11 +540,11 @@ export const Settings: React.FC = () => {
                     aria-labelledby="settings-scan-enabled-label"
                     onClick={() => setScanEnabled(!scanEnabled)}
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      scanEnabled ? 'bg-[#ff5a67]' : 'bg-[#18212c]'
+ scanEnabled ? 'bg-brand' : 'bg-raise'
                     }`}
                   >
                     <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white ring-0 transition duration-200 ease-in-out ${
                         scanEnabled ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
@@ -545,7 +556,7 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <span id="settings-scan-frequency-label" className="text-sm font-semibold text-white block">{t('settings.scanFreq')}</span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {t('settings.scanFreqHint')}
                   </span>
                 </div>
@@ -573,7 +584,7 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.manualSync')}</span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {t('settings.manualSyncHint', { count: subscriptions.length })}
                   </span>
                 </div>
@@ -582,9 +593,9 @@ export const Settings: React.FC = () => {
                   <button
                     onClick={triggerScan}
                     disabled={isScanning}
-                    className="bg-white hover:bg-white/90 text-black text-xs font-bold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                    className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
                   >
-                    <Radio className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-[#ff5a67]' : 'text-black'}`} />
+                    <Radio className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-brand' : 'text-black'}`} />
                     <span>{isScanning ? t('settings.scanning') : t('settings.scanNow')}</span>
                   </button>
                 </div>
@@ -598,31 +609,31 @@ export const Settings: React.FC = () => {
         {activeTab === 'cookies' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.cookiesTitle')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.cookiesTitle')}</h1>
+              <p className="text-[13px] text-soft mt-1">
                 {t('settings.cookiesHint')}
               </p>
             </div>
 
-            <div className="divide-y divide-[#18212c] border-t border-b border-[#18212c]">
+            <div className="space-y-1">
               {/* Row: Statut */}
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.sessionState')}</span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {systemStatus?.hasCookies ? t('settings.cookiesActiveHint') : t('settings.cookiesNoneHint')}
                   </span>
                 </div>
 
                 <div className="flex-shrink-0">
                   {systemStatus?.hasCookies ? (
-                    <span className="inline-flex items-center gap-2 text-xs text-[#c7d0da] font-medium bg-[#111821] px-3 py-2 rounded-lg border border-[#24303d]">
-                      <Check className="w-3.5 h-3.5 text-[#8794a3]" />
+                    <span className="inline-flex items-center gap-2 text-[13px] text-ink font-medium bg-surface px-3 py-2 rounded-lg border border-raise">
+                      <Check className="w-3.5 h-3.5 text-mute" />
                       <span>{t('settings.cookiesActive')}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-2 text-xs text-[#c7d0da] font-medium bg-[#111821] px-3 py-2 rounded-lg border border-[#24303d]">
-                      <Lock className="w-3.5 h-3.5 text-[#8794a3]" />
+                    <span className="inline-flex items-center gap-2 text-[13px] text-ink font-medium bg-surface px-3 py-2 rounded-lg border border-raise">
+                      <Lock className="w-3.5 h-3.5 text-mute" />
                       <span>{t('settings.anonymous')}</span>
                     </span>
                   )}
@@ -641,7 +652,7 @@ export const Settings: React.FC = () => {
                   />
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="bg-white hover:bg-white/90 text-black text-xs font-bold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-1.5"
+                    className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-1.5"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{t('settings.importCookies')}</span>
@@ -649,7 +660,7 @@ export const Settings: React.FC = () => {
 
                   <button
                     onClick={() => setShowCookiesEditor(!showCookiesEditor)}
-                    className="bg-[#18212c] hover:bg-[#23303e] text-white text-xs font-semibold px-4 py-2 rounded-full transition cursor-pointer"
+                    className="bg-raise hover:bg-hover text-white text-[13px] font-semibold px-4 py-2 rounded-full transition cursor-pointer"
                   >
                     {showCookiesEditor ? t('settings.hideEditor') : t('settings.manualEditor')}
                   </button>
@@ -657,7 +668,7 @@ export const Settings: React.FC = () => {
                   {systemStatus?.hasCookies && (
                     <button
                       onClick={handleDeleteCookies}
-                      className="bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-1.5 border border-red-500/20"
+                      className="bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[13px] font-semibold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-1.5 border border-red-500/20"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>{t('common.delete')}</span>
@@ -667,20 +678,20 @@ export const Settings: React.FC = () => {
 
                 {/* Editor */}
                 {showCookiesEditor && (
-                  <div className="p-4 bg-[#0d131b] border border-[#18212c] rounded-xl space-y-3">
+                  <div className="p-4 bg-surface border border-raise rounded-xl space-y-3">
                     <textarea
                       aria-label={t('settings.manualEditor')}
                       rows={5}
                       value={cookiesText}
                       onChange={(e) => setCookiesText(e.target.value)}
                       placeholder="# Netscape HTTP Cookie File&#10;.youtube.com  TRUE  /  TRUE  1786520000  VISITOR_INFO1_LIVE  ..."
-                      className="w-full bg-[#1e1e1e] border border-[#333] rounded-lg p-3 text-xs font-mono text-white placeholder-[#555] focus:outline-none focus:border-white"
+                      className="w-full bg-surface border border-raise rounded-lg p-3 text-[13px] text-white placeholder-mute focus:outline-none focus:border-white"
                     />
                     <div className="flex justify-end">
                       <button
                         onClick={handleSaveCookies}
                         disabled={isSavingCookies || !cookiesText.trim()}
-                        className="bg-white hover:bg-white/90 text-black text-xs font-bold px-4 py-1.5 rounded-full transition cursor-pointer disabled:opacity-40"
+                        className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-4 py-1.5 rounded-full transition cursor-pointer disabled:opacity-40"
                       >
                         {isSavingCookies ? t('settings.savingCookies') : t('common.save')}
                       </button>
@@ -689,8 +700,8 @@ export const Settings: React.FC = () => {
                 )}
 
                 {cookiesMessage && (
-                  <div role={cookiesMessage.type === 'error' ? 'alert' : 'status'} className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
-                    cookiesMessage.type === 'success' ? 'text-[#b8d9e6] bg-[#73c7e8]/10' : 'text-red-400 bg-red-500/10'
+                  <div role={cookiesMessage.type === 'error' ? 'alert' : 'status'} className={`p-3 rounded-lg text-[13px] flex items-center gap-2 ${
+ cookiesMessage.type === 'success' ? 'text-soft bg-ink/10' : 'text-red-400 bg-red-500/10'
                   }`}>
                     <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
                     <span>{cookiesMessage.text}</span>
@@ -705,20 +716,20 @@ export const Settings: React.FC = () => {
         {activeTab === 'storage' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.storageTitle')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.storageTitle')}</h1>
+              <p className="text-[13px] text-soft mt-1">
                 {t('settings.storageHint')}
               </p>
             </div>
 
-            <div className="divide-y divide-[#18212c] border-t border-b border-[#18212c]">
+            <div className="space-y-1">
               {/* Row: Espace disque */}
               <div className="py-5 flex items-center justify-between">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.diskUsed')}</span>
-                  <span className="text-xs text-[#aaa] block">{t('settings.diskUsedHint')}</span>
+                  <span className="text-[13px] text-soft block">{t('settings.diskUsedHint')}</span>
                 </div>
-                <span className="font-mono text-sm font-bold text-white">
+                <span className="text-sm font-bold text-white">
                   {systemStatus?.storageFormatted || '0 Mo'}
                 </span>
               </div>
@@ -727,7 +738,7 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex items-center justify-between">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.archivedVideos')}</span>
-                  <span className="text-xs text-[#aaa] block">{t('settings.archivedHint')}</span>
+                  <span className="text-[13px] text-soft block">{t('settings.archivedHint')}</span>
                 </div>
                 <span className="text-sm font-bold text-white">
                   {t('settings.videoCount', { count: systemStatus?.downloadedCount || 0 })}
@@ -738,7 +749,7 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.cleanup')}</span>
-                  <span className="text-xs text-[#aaa] block">
+                  <span className="text-[13px] text-soft block">
                     {t('settings.cleanupHint')}
                   </span>
                 </div>
@@ -747,9 +758,9 @@ export const Settings: React.FC = () => {
                   <button
                     onClick={handleCleanupCache}
                     disabled={isCleaningCache}
-                    className="bg-[#111821] hover:bg-[#18212c] border border-[#24303d] text-[#d8dfe7] text-xs font-semibold px-4 py-2 rounded-lg transition cursor-pointer flex items-center gap-2"
+                    className="bg-surface hover:bg-raise border border-raise text-ink text-[13px] font-semibold px-4 py-2 rounded-lg transition cursor-pointer flex items-center gap-2"
                   >
-                    {isCleaningCache ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5 text-[#8794a3]" />}
+                    {isCleaningCache ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5 text-mute" />}
                     <span>{isCleaningCache ? t('settings.cleaning') : t('settings.purgeCache')}</span>
                   </button>
                 </div>
@@ -757,7 +768,7 @@ export const Settings: React.FC = () => {
             </div>
 
             {cleanupResult && (
-              <div role="status" className="p-3 bg-[#73c7e8]/10 text-[#b8d9e6] text-xs rounded-lg flex items-center gap-2">
+              <div role="status" className="p-3 bg-ink/10 text-soft text-[13px] rounded-lg flex items-center gap-2">
                 <Check className="w-4 h-4" />
                 <span>{cleanupResult}</span>
               </div>
@@ -769,18 +780,18 @@ export const Settings: React.FC = () => {
         {activeTab === 'system' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.systemTitle')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.systemTitle')}</h1>
+              <p className="text-[13px] text-soft mt-1">
                 {t('settings.systemHint')}
               </p>
             </div>
 
-            <div className="divide-y divide-[#18212c] border-t border-b border-[#18212c]">
+            <div className="space-y-1">
               {/* Row: yt-dlp version */}
               <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.ytdlpVersion')}</span>
-                  <span className="text-xs text-[#aaa] block font-mono">
+                  <span className="text-[13px] text-soft block font-mono">
                     {systemStatus?.ytdlpVersion || t('settings.detecting')}
                   </span>
                 </div>
@@ -789,7 +800,7 @@ export const Settings: React.FC = () => {
                   <button
                     onClick={handleUpdateYtdlp}
                     disabled={isUpdatingYtdlp}
-                    className="bg-white hover:bg-white/90 text-black text-xs font-bold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                    className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
                   >
                     {isUpdatingYtdlp ? (
                       <>
@@ -810,9 +821,9 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex items-center justify-between">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.binaryPath')}</span>
-                  <span className="text-xs text-[#aaa] block">{t('settings.binaryHint')}</span>
+                  <span className="text-[13px] text-soft block">{t('settings.binaryHint')}</span>
                 </div>
-                <span className="font-mono text-xs text-[#888] truncate max-w-xs">
+                <span className="text-[13px] text-mute truncate max-w-xs">
                   {systemStatus?.ytdlpPath || 'PATH'}
                 </span>
               </div>
@@ -820,7 +831,7 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex items-center justify-between">
                 <div className="space-y-0.5">
                   <span id="settings-auto-ytdlp-label" className="text-sm font-semibold text-white block">{t('settings.autoYtdlp')}</span>
-                  <span className="text-xs text-[#aaa] block">{t('settings.autoYtdlpHint')}</span>
+                  <span className="text-[13px] text-soft block">{t('settings.autoYtdlpHint')}</span>
                 </div>
                 <button
                   type="button"
@@ -837,7 +848,7 @@ export const Settings: React.FC = () => {
                     });
                     showToast(next ? t('settings.autoOn') : t('settings.autoOff'));
                   }}
-                  className={`w-11 h-6 rounded-full transition ${autoUpdateYtdlp ? 'bg-[#73c7e8]/65' : 'bg-[#26313d]'}`}
+                  className={`w-11 h-6 rounded-full transition ${autoUpdateYtdlp ? 'bg-ink/65' : 'bg-raise'}`}
                 >
                   <span className={`block w-5 h-5 bg-white rounded-full transition ${autoUpdateYtdlp ? 'translate-x-5' : 'translate-x-0.5'}`} />
                 </button>
@@ -845,17 +856,17 @@ export const Settings: React.FC = () => {
               <div className="py-5 flex items-center justify-between">
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-white block">{t('settings.database')}</span>
-                  <span className="text-xs text-[#aaa] block">{t('settings.databaseHint')}</span>
+                  <span className="text-[13px] text-soft block">{t('settings.databaseHint')}</span>
                 </div>
-                <span className="inline-flex items-center gap-2 text-xs text-[#c7d0da] font-medium bg-[#111821] border border-[#24303d] px-3 py-2 rounded-lg">
-                  <Database className="w-3.5 h-3.5 text-[#8794a3]" />
+                <span className="inline-flex items-center gap-2 text-[13px] text-ink font-medium bg-surface border border-raise px-3 py-2 rounded-lg">
+                  <Database className="w-3.5 h-3.5 text-mute" />
                   {t('settings.sqliteWal')}
                 </span>
               </div>
             </div>
 
             {updateMessage && (
-              <div role="status" className="p-3 bg-[#0f151d] border border-[#18212c] text-xs font-mono text-[#ddd] rounded-lg">
+              <div role="status" className="p-3 bg-surface border border-raise text-[13px] text-ink rounded-lg">
                 {updateMessage}
               </div>
             )}
@@ -865,18 +876,18 @@ export const Settings: React.FC = () => {
         {activeTab === 'security' && (
           <div className="space-y-8">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t('settings.securityTitle')}</h1>
-              <p className="text-xs text-[#aaa] mt-1">
+              <h1 className="text-xl font-semibold tracking-tight">{t('settings.securityTitle')}</h1>
+              <p className="text-[13px] text-soft mt-1">
                 {t('settings.securityHint')}
               </p>
             </div>
 
-            <div className="divide-y divide-[#18212c] border-t border-b border-[#18212c]">
+            <div className="space-y-1">
               <div className="py-5 space-y-3">
                 <span className="text-sm font-semibold text-white block">
                   {auth.envLocked ? t('settings.pwEnv') : auth.required ? t('settings.pwChange') : t('settings.pwEnable')}
                 </span>
-                <span className="text-xs text-[#aaa] block">
+                <span className="text-[13px] text-soft block">
                   {auth.envLocked
                     ? t('settings.pwEnvHint')
                     : t('settings.pwHint')}
@@ -890,7 +901,7 @@ export const Settings: React.FC = () => {
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder={t('settings.pwCurrent')}
-                        className="w-full bg-[#0c1118] border border-[#23303e] text-sm rounded-xl px-3 py-2 outline-none focus:border-white"
+                        className="w-full bg-surface border border-hover text-sm rounded-xl px-3 py-2 outline-none focus:border-white"
                       />
                     )}
                     <input
@@ -899,7 +910,7 @@ export const Settings: React.FC = () => {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={auth.required ? t('settings.pwNew') : t('settings.pwChoose')}
-                      className="w-full bg-[#0c1118] border border-[#23303e] text-sm rounded-xl px-3 py-2 outline-none focus:border-white"
+                      className="w-full bg-surface border border-hover text-sm rounded-xl px-3 py-2 outline-none focus:border-white"
                     />
                     <button
                       onClick={async () => {
@@ -929,20 +940,20 @@ export const Settings: React.FC = () => {
                         }
                       }}
                       disabled={newPassword.length < 6}
-                      className="bg-white text-black text-xs font-bold px-4 py-2 rounded-full disabled:opacity-40"
+                      className="bg-white text-black text-[13px] font-bold px-4 py-2 rounded-full disabled:opacity-40"
                     >
                       {t('common.save')}
                     </button>
                   </div>
                 )}
-                {authMessage && <p role="status" className="text-xs text-[#aaa]">{authMessage}</p>}
+                {authMessage && <p role="status" className="text-[13px] text-soft">{authMessage}</p>}
               </div>
 
               {auth.required && !auth.envLocked && (
                 <div className="py-5 flex items-center justify-between gap-4">
                   <div>
                     <span className="text-sm font-semibold text-white block">{t('settings.disableAuth')}</span>
-                    <span className="text-xs text-[#aaa] block">{t('settings.disableAuthHint')}</span>
+                    <span className="text-[13px] text-soft block">{t('settings.disableAuthHint')}</span>
                   </div>
                   <button
                     onClick={async () => {
@@ -960,7 +971,7 @@ export const Settings: React.FC = () => {
                       await refreshAuth();
                       showToast(t('settings.disabled'));
                     }}
-                    className="text-xs text-red-400 hover:bg-red-500/10 px-3 py-2 rounded-lg"
+                    className="text-[13px] text-red-400 hover:bg-red-500/10 px-3 py-2 rounded-lg"
                   >
                     {t('settings.disable')}
                   </button>
@@ -972,7 +983,7 @@ export const Settings: React.FC = () => {
                   <span className="text-sm font-semibold text-white">{t('settings.session')}</span>
                   <button
                     onClick={() => logout()}
-                    className="text-xs bg-[#18212c] hover:bg-[#23303e] px-4 py-2 rounded-full"
+                    className="text-[13px] bg-raise hover:bg-hover px-4 py-2 rounded-full"
                   >
                     {t('settings.logout')}
                   </button>
@@ -983,8 +994,8 @@ export const Settings: React.FC = () => {
         )}
 
         {/* Legal Disclaimer Footer */}
-        <div className="pt-8 border-t border-[#18212c]/60 text-center sm:text-left">
-          <p className="text-[11px] text-[#657383] leading-relaxed">
+        <div className="pt-8 border-t border-raise/60 text-center sm:text-left">
+          <p className="text-xs text-mute leading-relaxed">
             {t('settings.legal')}
           </p>
         </div>

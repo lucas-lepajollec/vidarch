@@ -1,6 +1,7 @@
-import type { Channel, DownloadTask, PlaylistSummary, Video } from '../types';
+import type { Channel, DownloadTask, Feed, PlaylistSummary, Video } from '../types';
 import {
   demoChannels,
+  demoFeeds,
   demoInitialQueue,
   demoPlaylists,
   demoPlaylistVideos,
@@ -23,6 +24,8 @@ type DemoState = {
   queue: DownloadTask[];
   searches: DemoSearch[];
   settings: Record<string, string>;
+  feeds: Feed[];
+  hidden: string[];
 };
 
 const initialSearches: DemoSearch[] = [
@@ -44,6 +47,8 @@ function freshState(): DemoState {
     playlistVideos: clone(demoPlaylistVideos),
     queue: clone(demoInitialQueue),
     searches: clone(initialSearches),
+    feeds: clone(demoFeeds),
+    hidden: [],
     settings: {
       local_only: 'false',
       scan_enabled: 'true',
@@ -122,6 +127,67 @@ function currentPlaylistSummary(playlist: PlaylistSummary): PlaylistSummary {
     local_thumbnail_path: cover?.local_thumbnail_path,
     is_downloaded: cover?.is_downloaded,
   };
+}
+
+/** A small stand-in for the feed engine: same answers, no network. */
+function routeFeeds(url: URL, method: string, body: Record<string, unknown>): Response | null {
+  if (!url.pathname.startsWith('/api/feeds')) return null;
+  const local = state.settings.local_only === 'true';
+  const path = url.pathname.slice('/api/feeds'.length);
+  const matches = (feed: Feed, video: Video) => feed.id === 'auto'
+    || feed.want.split(',').some((term) => term.trim() && video.title.toLowerCase().includes(term.trim().toLowerCase()));
+  const card = (feed: Feed, video: Video): Video => ({
+    ...video,
+    feed_id: feed.id,
+    reason: local ? { kind: 'disk', label: '' } : feed.id === 'auto' ? { kind: 'followed', label: video.channel_title } : { kind: 'topic', label: feed.want.split(',')[0].trim() },
+  });
+  const pool = () => state.videos.filter((video) => (local ? video.is_downloaded === 1 : true) && !state.hidden.includes(video.id));
+
+  if (path === '' && method === 'GET') return json({ feeds: state.feeds, question: null });
+  if (path === '' && method === 'POST') {
+    const feed = { ...state.feeds[0], ...body, id: `demo-feed-${Date.now()}`, cover_video_id: null, kept: 0, rejected: 0 } as Feed;
+    state.feeds.push(feed);
+    return json(feed, 201);
+  }
+  if (path === '/next') {
+    const seen = new Set(body.seen as string[]);
+    const chosen = body.feed === 'mix' ? state.feeds.filter((feed) => feed.weight > 0) : state.feeds.filter((feed) => feed.id === body.feed);
+    const out: Video[] = [];
+    for (const video of pool()) {
+      const feed = [...chosen].reverse().find((item) => matches(item, video));
+      if (feed && !seen.has(video.id)) out.push(card(feed, video));
+    }
+    return json({ videos: out.slice(0, Number(body.limit) || 24), done: true });
+  }
+  if (path === '/preview') {
+    const feed = { ...state.feeds[0], ...body, id: 'draft' } as Feed;
+    const names = feed.channels.map((channel) => channel.id);
+    const kept = state.videos.filter((video) => names.includes(video.channel_id) || matches(feed, video)).map((video) => card(feed, video));
+    return json({ kept, rejected: [] });
+  }
+  if (path === '/feedback' && method === 'POST') {
+    const id = String(body.videoId);
+    state.hidden = body.value === 'less' || body.value === 'channel' ? [...state.hidden, id] : state.hidden.filter((item) => item !== id);
+    return json({ success: true });
+  }
+  if (path === '/rejected' || path === '/feedback') return json([]);
+  if (path.startsWith('/near/')) return json(state.videos.filter((video) => !path.endsWith(video.id)).slice(0, 12));
+  if (path === '/following' || path === '/downloaded') {
+    const where = path === '/downloaded' || local ? 'disk' : url.searchParams.get('where');
+    const list = state.videos
+      .filter((video) => where === 'disk' ? video.is_downloaded === 1 : where === 'online' ? video.is_downloaded !== 1 : true)
+      .sort((a, b) => String(b.upload_date).localeCompare(String(a.upload_date)));
+    const offset = Number(url.searchParams.get('offset')) || 0;
+    return json(list.slice(offset, offset + (Number(url.searchParams.get('limit')) || 24)));
+  }
+  const [, id, action] = path.split('/');
+  const index = state.feeds.findIndex((feed) => feed.id === decodeURIComponent(id || ''));
+  if (index < 0) return json({ success: true });
+  if (method === 'DELETE') { state.feeds.splice(index, 1); return json({ success: true }); }
+  if (method === 'PUT') {
+    state.feeds[index] = action === 'weight' ? { ...state.feeds[index], weight: Number(body.weight) } : { ...state.feeds[index], ...body, id: state.feeds[index].id };
+  }
+  return json(state.feeds[index]);
 }
 
 function routeVideos(url: URL, method: string, body: Record<string, unknown>): Response | null {
@@ -387,7 +453,8 @@ async function demoFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   }
   if (!url.pathname.startsWith('/api/')) return nativeFetch!(input, init);
 
-  const routed = routeVideos(url, method, body)
+  const routed = routeFeeds(url, method, body)
+    || routeVideos(url, method, body)
     || routeChannels(url, method, body)
     || routePlaylists(url, method, body)
     || routeDownloads(url, method, body);

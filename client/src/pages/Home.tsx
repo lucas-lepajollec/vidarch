@@ -1,234 +1,234 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import type { Video } from '../types';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Plus, SlidersHorizontal } from 'lucide-react';
+import type { HomeView, Video } from '../types';
+import { MixPanel } from '../components/feeds/MixPanel';
 import { VideoCard } from '../components/video/VideoCard';
-import { useMyTube } from '../context/MyTubeContext';
+import { navigation, useVidArch } from '../context/VidArchContext';
 import { useI18n } from '../i18n/I18nProvider';
+import { answerQuestion, feedTitle, nextVideos } from '../utils/feeds';
 
-interface HomeFeedData {
-  downloaded: Video[];
-  subscriptionsUndownloaded: Video[];
-  recentSearches: Video[];
-  totals: {
-    downloaded: number;
-    subscriptionsUndownloaded: number;
-    recentSearches: number;
-  };
+type Where = 'all' | 'online' | 'disk';
+interface Snapshot { videos: Video[]; done: boolean; scroll: number }
+
+const PAGE = 24;
+/** Keeps the feed and its position while a video is open. */
+const snapshots = new Map<string, Snapshot>();
+
+async function loadPage(view: HomeView, feed: string, where: Where, shown: Video[]): Promise<{ videos: Video[]; done: boolean }> {
+  if (view === 'foryou') return nextVideos(feed, shown.map((video) => video.id), PAGE);
+  const path = view === 'following' ? `following?where=${where}&` : 'downloaded?';
+  const res = await fetch(`/api/feeds/${path}offset=${shown.length}&limit=${PAGE}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const videos: Video[] = await res.json();
+  return { videos, done: videos.length < PAGE };
 }
 
-const HOME_SECTION_LIMIT = 8;
+const Skeletons: React.FC<{ count: number }> = ({ count }) => (
+  <>
+    {Array.from({ length: count }, (_, index) => (
+      <div key={index} aria-hidden className="animate-pulse">
+        <div className="aspect-video rounded-[14px] bg-surface" />
+        <div className="mt-3 flex gap-3">
+          <div className="w-[38px] h-[38px] rounded-full bg-surface" />
+          <div className="flex-1 space-y-2"><div className="h-4 w-5/6 rounded bg-surface" /><div className="h-3.5 w-1/2 rounded bg-surface" /></div>
+        </div>
+      </div>
+    ))}
+  </>
+);
 
 export const Home: React.FC = () => {
-  const { dataVersion, localOnly } = useMyTube();
+  const { nav, goTo, localOnly, feeds, feedQuestion, refreshFeeds, dataVersion } = useVidArch();
   const { t } = useI18n();
-  const [feed, setFeed] = useState<HomeFeedData>({
-    downloaded: [],
-    subscriptionsUndownloaded: [],
-    recentSearches: [],
-    totals: {
-      downloaded: 0,
-      subscriptionsUndownloaded: 0,
-      recentSearches: 0,
-    },
-  });
-  const [filteredVideos, setFilteredVideos] = useState<Video[]>([]);
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'downloaded' | 'subscriptions' | 'recent' | 'unwatched'>('all');
-  const [isLoading, setIsLoading] = useState(true);
+  const view: HomeView = localOnly && nav.view === 'downloaded' ? 'foryou' : nav.view || 'foryou';
+  const feed = nav.feedId && (feeds.length === 0 || feeds.some((item) => item.id === nav.feedId)) ? nav.feedId : 'mix';
+  const [where, setWhere] = useState<Where>('all');
+  const [panel, setPanel] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const key = `${localOnly ? 'local' : 'online'}:${view}:${view === 'foryou' ? feed : where}`;
 
-  const loadFeed = useCallback(async () => {
-    setIsLoading(true);
+  const restored = useRef(navigation.wentBack ? snapshots.get(key) : undefined);
+  const [videos, setVideos] = useState<Video[]>(restored.current?.videos || []);
+  const [done, setDone] = useState(restored.current?.done || false);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const run = useRef(0);
+  const busy = useRef(false);
+  const current = useRef<{ key: string; videos: Video[]; done: boolean }>({ key, videos, done });
+  current.current = { key, videos, done };
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async (shown: Video[], reset: boolean) => {
+    if (busy.current && !reset) return;
+    const id = (run.current += 1);
+    busy.current = true;
+    setLoading(true);
+    setFailed(false);
     try {
-      if (selectedFilter === 'all') {
-        const res = await fetch('/api/videos/home-feed');
-        if (res.ok) {
-          const data = await res.json();
-          setFeed({
-            ...data,
-            totals: data.totals || {
-              downloaded: data.downloaded?.length || 0,
-              subscriptionsUndownloaded: data.subscriptionsUndownloaded?.length || 0,
-              recentSearches: data.recentSearches?.length || 0,
-            },
-          });
-        }
-      } else {
-        const tabParam = selectedFilter === 'subscriptions' ? 'subscription-discoveries' : selectedFilter;
-        const res = await fetch(`/api/videos?tab=${tabParam}&limit=100`);
-        if (res.ok) {
-          const data = await res.json();
-          setFilteredVideos(data);
-        }
-      }
-    } catch (err) {
-      console.error('Error fetching home feed:', err);
+      const page = await loadPage(view, feed, where, shown);
+      if (id !== run.current) return;
+      const known = new Set(shown.map((video) => video.id));
+      setVideos([...shown, ...page.videos.filter((video) => !known.has(video.id))]);
+      setDone(page.done);
+    } catch {
+      if (id === run.current) setFailed(true);
     } finally {
-      setIsLoading(false);
+      if (id === run.current) {
+        busy.current = false;
+        setLoading(false);
+      }
     }
-  }, [selectedFilter]);
+  }, [view, feed, where]);
+
+  const reload = useCallback(() => {
+    setVideos([]);
+    setDone(false);
+    void load([], true);
+  }, [load]);
 
   useEffect(() => {
-    void loadFeed();
-  }, [dataVersion, loadFeed]);
+    if (restored.current) {
+      restored.current = undefined;
+      return;
+    }
+    reload();
+  }, [reload, localOnly]);
 
-  const hasAnyContent = feed.downloaded.length > 0 || feed.subscriptionsUndownloaded.length > 0 || feed.recentSearches.length > 0 || filteredVideos.length > 0;
+  // Downloads and deletions change the two disk views, never the running recommendations.
+  const version = useRef(dataVersion);
+  useEffect(() => {
+    if (version.current === dataVersion) return;
+    version.current = dataVersion;
+    if (view !== 'foryou') reload();
+  }, [dataVersion, reload, view]);
+
+  useLayoutEffect(() => {
+    const saved = restored.current;
+    if (saved) window.scrollTo({ top: saved.scroll });
+    let scroll = saved?.scroll ?? window.scrollY;
+    // Leaving the page also scrolls to the top: that last jump is not a position to remember.
+    const onScroll = () => { if (window.location.pathname === '/') scroll = window.scrollY; };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      const { key: last, videos: list, done: ended } = current.current;
+      snapshots.clear();
+      snapshots.set(last, { videos: list, done: ended, scroll });
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || done || loading || failed) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) void load(current.current.videos, false);
+    }, { rootMargin: '1200px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [done, failed, load, loading, videos.length]);
+
+  const views = useMemo(() => [
+    { id: 'foryou' as const, label: t('home.forYou') },
+    { id: 'following' as const, label: t('home.following') },
+    ...(localOnly ? [] : [{ id: 'downloaded' as const, label: t('home.downloaded') }]),
+  ], [localOnly, t]);
+
+  const answer = async (less: boolean) => {
+    if (!feedQuestion) return;
+    setAsked(true);
+    await answerQuestion(feedQuestion.feed_id, less);
+    await refreshFeeds();
+    if (less) reload();
+  };
+  const question = !asked && view === 'foryou' && feed === 'mix' ? feedQuestion : null;
+  const selected = feeds.find((item) => item.id === feed);
 
   return (
-    <div className="flex-1 w-full px-4 sm:px-6 pt-6 pb-10 space-y-9">
-      {hasAnyContent && (
-      <div className="va-filter-rail flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none">
-        {[
-          { id: 'all', label: t('home.filterAll') },
-          { id: 'downloaded', label: t('home.filterDownloaded', { count: feed.totals.downloaded }) },
-          ...(!localOnly ? [
-            { id: 'subscriptions', label: t('home.filterSubs', { count: feed.totals.subscriptionsUndownloaded }) },
-            { id: 'recent', label: t('home.recentTitle') },
-          ] : []),
-          { id: 'unwatched', label: t('home.filterUnwatched') },
-        ].map((filter) => (
-          <button
-            key={filter.id}
-            onClick={() => setSelectedFilter(filter.id as any)}
-            className={`va-filter px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-              selectedFilter === filter.id
-                ? 'is-active font-bold'
-                : 'bg-[#18212c] hover:bg-[#23303e] text-[#f4f7fb]'
-            }`}
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
-      )}
-
+    <div className="flex-1 w-full px-4 sm:px-6 lg:pl-4 lg:pr-8 pt-2 pb-10 space-y-5">
       <h1 className="sr-only">{t('nav.home')}</h1>
 
-      {!hasAnyContent && !isLoading && (
-        <div className="max-w-xl pt-10 sm:pt-16 md:pt-20">
-          <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#ff5a67]">
-            {t('home.welcomeEyebrow')}
-          </p>
-          <h2 className="mt-4 text-3xl sm:text-[2.6rem] font-semibold text-white tracking-tight leading-[1.15]">
-            {t('home.welcomeTitle')}
-          </h2>
-          <p className="mt-5 text-[15px] text-[#aaa] leading-relaxed">
-            {localOnly ? t('home.welcomeBodyLocal') : t('home.welcomeBody')}
-          </p>
-          <p className="mt-8 text-xs text-[#666] leading-relaxed">
-            {localOnly ? t('home.welcomeHintLocal') : t('home.welcomeHint')}
-          </p>
-        </div>
-      )}
-
-      {/* Loading Skeleton */}
-      {isLoading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 animate-pulse">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-            <div key={n} className="space-y-3">
-              <div className="w-full aspect-video bg-[#18212c] rounded-xl" />
-              <div className="flex gap-3">
-                <div className="w-9 h-9 rounded-full bg-[#18212c] flex-shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3.5 bg-[#18212c] rounded w-5/6" />
-                  <div className="h-3 bg-[#18212c] rounded w-3/5" />
-                </div>
-              </div>
-            </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div role="tablist" aria-label={t('nav.home')} className="flex gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
+          {views.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={view === item.id}
+              onClick={() => goTo('home', { view: item.id === 'foryou' ? undefined : item.id })}
+              className={`h-11 whitespace-nowrap text-xl sm:text-[1.875rem] font-semibold tracking-[-0.035em] transition-colors ${view === item.id ? 'text-ink' : 'text-[#7f8a97] hover:text-soft'}`}
+            >
+              {item.label}
+            </button>
           ))}
         </div>
-      )}
+        {view === 'foryou' && !localOnly && (
+          <button type="button" aria-expanded={panel} onClick={() => setPanel((open) => !open)} className="va-btn !bg-surface hover:!bg-raise">
+            <SlidersHorizontal className="w-[18px] h-[18px]" />{t('feeds.tune')}
+          </button>
+        )}
+      </div>
 
-      {/* ========================================================================= */}
-      {/* ALL VIEW: SEPARATED ROWS (Downloaded, Subscriptions Detected, Searches)   */}
-      {/* ========================================================================= */}
-      {!isLoading && selectedFilter === 'all' && (
-        <div className="space-y-10">
-          {/* 1. Vidéos téléchargées (Hors-ligne) */}
-          {feed.downloaded.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="va-section-heading text-lg font-semibold text-white tracking-tight">
-                  {t('home.downloadedTitle')}
-                  <span className="ml-2 text-sm font-normal text-[#657383]">{feed.totals.downloaded}</span>
-                </h2>
-                {feed.totals.downloaded > HOME_SECTION_LIMIT && (
-                  <button
-                    onClick={() => setSelectedFilter('downloaded')}
-                    className="text-xs font-medium text-[#aaa] hover:text-white transition cursor-pointer shrink-0"
-                  >
-                    {t('home.showAll')}
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
-                {feed.downloaded.slice(0, HOME_SECTION_LIMIT).map((video) => (
-                  <VideoCard key={video.id} video={video} onDelete={loadFeed} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 2. Nouveautés des Abonnements (À télécharger) */}
-          {!localOnly && feed.subscriptionsUndownloaded.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="va-section-heading text-lg font-semibold text-white tracking-tight">
-                  {t('home.subsTitle')}
-                  <span className="ml-2 text-sm font-normal text-[#657383]">{feed.totals.subscriptionsUndownloaded}</span>
-                </h2>
-                {feed.totals.subscriptionsUndownloaded > HOME_SECTION_LIMIT && (
-                  <button
-                    onClick={() => setSelectedFilter('subscriptions')}
-                    className="text-xs font-medium text-[#aaa] hover:text-white transition cursor-pointer shrink-0"
-                  >
-                    {t('home.showAll')}
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
-                {feed.subscriptionsUndownloaded.slice(0, HOME_SECTION_LIMIT).map((video) => (
-                  <VideoCard key={video.id} video={video} onDelete={loadFeed} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 3. Découvertes récentes issues des recherches */}
-          {!localOnly && feed.recentSearches.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="va-section-heading text-lg font-semibold text-white tracking-tight">
-                  {t('home.recentTitle')}
-                  <span className="ml-2 text-sm font-normal text-[#657383]">{feed.totals.recentSearches}</span>
-                </h2>
-                {feed.totals.recentSearches > HOME_SECTION_LIMIT && (
-                  <button
-                    onClick={() => setSelectedFilter('recent')}
-                    className="text-xs font-medium text-[#aaa] hover:text-white transition cursor-pointer shrink-0"
-                  >
-                    {t('home.showAll')}
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
-                {feed.recentSearches.slice(0, HOME_SECTION_LIMIT).map((video) => (
-                  <VideoCard key={video.id} video={video} onDelete={loadFeed} />
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* FILTERED VIEW (When user selects a specific chip filter) */}
-      {!isLoading && selectedFilter !== 'all' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
-          {filteredVideos.map((video) => (
-            <VideoCard key={video.id} video={video} onDelete={loadFeed} />
+      {view === 'foryou' && (
+        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+          <button type="button" aria-pressed={feed === 'mix'} onClick={() => goTo('home')} className="va-chip">{t('feeds.all')}</button>
+          {feeds.map((item) => (
+            <button key={item.id} type="button" aria-pressed={feed === item.id} onClick={() => goTo('home', { feedId: item.id })} className="va-chip">{feedTitle(item, t)}</button>
           ))}
+          <button type="button" onClick={() => goTo('feed', { feedId: 'new' })} className="va-chip !bg-transparent !text-soft hover:!text-ink"><Plus className="w-4 h-4" />{t('feeds.new')}</button>
+          {selected && !localOnly && <button type="button" onClick={() => goTo('feed', { feedId: selected.id })} className="va-chip !bg-transparent !text-soft hover:!text-ink">{t('feeds.edit')}</button>}
         </div>
       )}
+
+      {view === 'following' && !localOnly && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-2">
+            {([['all', t('search.filterAll')], ['online', t('nav.modeOnline')], ['disk', t('home.downloaded')]] as Array<[Where, string]>).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={where === id} onClick={() => setWhere(id)} className="va-chip">{label}</button>
+            ))}
+          </div>
+          <p className="text-sm text-soft">{t('home.followingHint')}</p>
+        </div>
+      )}
+      {localOnly && <p className="text-sm text-soft">{t('home.localHint')}</p>}
+
+      <div className="flex flex-col-reverse xl:flex-row items-start gap-7">
+        <div className="flex-1 min-w-0 w-full">
+          <div className="va-grid">
+            {videos.map((video, index) => (
+              <React.Fragment key={video.id}>
+                {index === 5 && question && (
+                  <section className="va-panel !rounded-[14px] p-6 min-h-[210px] flex flex-col justify-between gap-5">
+                    <p className="text-[1.3rem] leading-tight font-semibold tracking-tight text-pretty">{t('feeds.question', { count: question.count, feed: feedTitle({ id: question.feed_id, title: question.title }, t) })}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className="va-btn is-primary" onClick={() => void answer(true)}>{t('feeds.questionLess')}</button>
+                      <button type="button" className="va-btn" onClick={() => void answer(false)}>{t('feeds.questionKeep')}</button>
+                    </div>
+                  </section>
+                )}
+                <VideoCard video={video} showFileSize={localOnly || view === 'downloaded'} onDelete={view === 'foryou' ? undefined : reload} />
+              </React.Fragment>
+            ))}
+            {loading && <Skeletons count={videos.length ? 3 : 9} />}
+          </div>
+
+          {!loading && !failed && videos.length === 0 && (
+            <div className="max-w-lg py-16 space-y-2">
+              <h2 className="text-2xl font-semibold tracking-tight">{t(localOnly || view === 'downloaded' ? 'home.emptyDisk' : view === 'following' ? 'home.emptyFollowing' : 'home.emptyFeed')}</h2>
+              <p className="text-soft">{t(localOnly || view === 'downloaded' ? 'home.emptyDiskHint' : view === 'following' ? 'home.emptyFollowingHint' : 'home.emptyFeedHint')}</p>
+            </div>
+          )}
+          {failed && (
+            <div role="alert" className="py-10 flex flex-wrap items-center gap-4">
+              <p className="text-soft">{t('home.loadError')}</p>
+              <button type="button" className="va-btn" onClick={() => void load(videos, videos.length === 0)}>{t('common.retry')}</button>
+            </div>
+          )}
+          {done && videos.length > 0 && view === 'foryou' && !!selected?.daily_limit && <p className="pt-10 text-center text-soft">{t('feeds.dailyDone')}</p>}
+          <div ref={sentinel} className="h-px" />
+        </div>
+        {panel && view === 'foryou' && !localOnly && <MixPanel onClose={() => setPanel(false)} onChange={reload} />}
+      </div>
     </div>
   );
 };

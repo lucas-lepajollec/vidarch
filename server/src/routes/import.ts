@@ -121,11 +121,8 @@ router.post('/inspect-url', async (req, res) => {
 
   let videoId = extractYouTubeVideoId(trimmed) || '';
 
-  if (isLocalOnly() && !videoId) {
-    return res.status(400).json({
-      error: 'Local mode only accepts a direct video link, not a channel.',
-      code: 'CHANNEL_NOT_ALLOWED',
-    });
+  if (isLocalOnly()) {
+    return res.status(400).json({ error: 'Local mode makes no request to YouTube. Import a file instead.', code: 'LOCAL_MODE' });
   }
 
   if (videoId) {

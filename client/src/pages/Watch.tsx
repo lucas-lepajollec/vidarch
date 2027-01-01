@@ -1,19 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { 
-  ThumbsUp, 
-  DownloadCloud, 
-  Trash2, 
-  ExternalLink, 
-  CheckCircle2,
-  Share2,
-  Check,
-  Loader2,
-  UserMinus,
-  ListPlus
-} from 'lucide-react';
+import { Check, DownloadCloud, ExternalLink, ListPlus, Loader2, Share2, ThumbsUp, Trash2 } from 'lucide-react';
 import type { PlaylistSummary, Video } from '../types';
 import { CustomVideoPlayer } from '../components/video/CustomVideoPlayer';
-import { useMyTube } from '../context/MyTubeContext';
+import type { StreamInfo } from '../components/video/useOnlineSource';
+import { useDownloadQueue, useVidArch } from '../context/VidArchContext';
+import { AUTO_FEED, feedTitle, nextVideos, sendFeedback } from '../utils/feeds';
 import { formatViews, formatUploadDate, formatFileSize } from '../utils/format';
 import { ChannelAvatar } from '../components/common/ChannelAvatar';
 import { ExpandableText } from '../components/common/ExpandableText';
@@ -24,6 +15,17 @@ import { AddToPlaylistModal } from '../components/playlist/AddToPlaylistModal';
 import { PlaylistQueuePanel } from '../components/playlist/PlaylistQueuePanel';
 
 const LOOP_KEY = 'va.pl.loop';
+const NEXT_KEY = 'va.autoNext';
+
+function readAutoNext(): boolean {
+  try { return localStorage.getItem(NEXT_KEY) === '1'; } catch { return false; }
+}
+
+function writeAutoNext(value: boolean) {
+  try { localStorage.setItem(NEXT_KEY, value ? '1' : '0'); } catch { /* private window */ }
+}
+
+type NextTab = 'feed' | 'channel' | 'near';
 
 function readLoopPref(): boolean {
   try {
@@ -60,7 +62,8 @@ function queueOrder(ids: string[], playlistId: string, shuffle: boolean): string
 }
 
 export const Watch: React.FC = () => {
-  const { nav, goTo, subscriptions, subscribeChannel, unsubscribeChannel, openDownloadModal, dataVersion, localOnly, notifyDataChanged } = useMyTube();
+  const { nav, goTo, subscriptions, subscribeChannel, unsubscribeChannel, openDownloadModal, dataVersion, localOnly, notifyDataChanged, settings, feeds } = useVidArch();
+  const { queue: downloads, enqueueDownload } = useDownloadQueue();
   const { t, locale } = useI18n();
   const [video, setVideo] = useState<Video | null>(null);
   const [related, setRelated] = useState<Video[]>([]);
@@ -68,7 +71,11 @@ export const Watch: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubscribing, setIsSubscribing] = useState(false);
-  const [isHoveredSub, setIsHoveredSub] = useState(false);
+  const [nextTab, setNextTab] = useState<NextTab | null>(null);
+  const [suggestions, setSuggestions] = useState<Video[]>([]);
+  const [nextLoading, setNextLoading] = useState(false);
+  const [autoNext, setAutoNext] = useState(readAutoNext);
+  const [reaction, setReaction] = useState<'more' | 'less' | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [queuePlaylist, setQueuePlaylist] = useState<PlaylistSummary | null>(null);
@@ -239,12 +246,74 @@ export const Watch: React.FC = () => {
     });
   };
 
+  const feed = feeds.find((item) => item.id === nav.feedId);
+  const activeDownload = downloads.find((task) => task.video_id === videoId && ['queued', 'downloading', 'processing'].includes(task.status));
+  const channelTitle = video?.channel_title || '';
+  const tabs: Array<{ id: NextTab; label: string }> = localOnly
+    ? [{ id: 'feed', label: t('watch.fromDisk') }, { id: 'channel', label: channelTitle }]
+    : [
+      { id: 'feed', label: t('watch.nextIn', { feed: feed ? feedTitle(feed, t) : t('feeds.all') }) },
+      { id: 'channel', label: channelTitle },
+      { id: 'near', label: t('watch.near') },
+    ];
+  const activeTab: NextTab = nextTab || (nav.feedId ? 'feed' : localOnly ? 'feed' : 'near');
+  const upNext = activeTab === 'channel' ? related.filter((item) => item.channel_id === video?.channel_id) : suggestions;
+
+  useEffect(() => { setReaction(null); }, [videoId]);
+
+  useEffect(() => {
+    if (!videoId || activeTab === 'channel') return;
+    let cancelled = false;
+    setNextLoading(true);
+    setSuggestions([]);
+    const request = activeTab === 'near'
+      ? fetch(`/api/feeds/near/${encodeURIComponent(videoId)}`).then((res) => (res.ok ? res.json() : []))
+      : nextVideos(nav.feedId || 'mix', [videoId], 12).then((page) => page.videos);
+    request
+      .then((list: Video[]) => { if (!cancelled) setSuggestions(list); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setNextLoading(false); });
+    return () => { cancelled = true; };
+  }, [activeTab, nav.feedId, videoId, localOnly]);
+
+  const onInfo = useCallback((info: StreamInfo) => {
+    setVideo((previous) => previous && {
+      ...previous,
+      description: previous.description || info.description,
+      duration: previous.duration || info.duration,
+      view_count: info.viewCount || previous.view_count,
+      chapters: previous.chapters?.length ? previous.chapters : info.chapters,
+    });
+  }, []);
+
+  const react = async (value: 'more' | 'less') => {
+    if (!videoId) return;
+    setReaction(value);
+    try { await sendFeedback(videoId, value, nav.feedId || AUTO_FEED); } catch { setReaction(null); }
+  };
+
+  const queue = (fill: boolean) => queuePlaylist && (
+    <PlaylistQueuePanel
+      playlist={queuePlaylist}
+      videos={queueVideos}
+      currentId={videoId || ''}
+      shuffle={shuffle}
+      loop={loop}
+      fill={fill}
+      maxHeight={fill ? undefined : playerH && playerH > 120 ? playerH : 360}
+      onPlay={playInQueue}
+      onToggleShuffle={toggleShuffle}
+      onToggleLoop={toggleLoop}
+      onClose={closeQueue}
+    />
+  );
+
   if (isLoading) {
     return (
       <div className="flex-1 p-6 w-full max-w-[1800px] mx-auto flex items-center justify-center min-h-[70vh]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-[#ff5a67] border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs text-[#aaa]">{t('watch.loading')}</span>
+          <div className="w-10 h-10 border-3 border-brand border-t-transparent rounded-full animate-spin" />
+          <span className="text-[13px] text-soft">{t('watch.loading')}</span>
         </div>
       </div>
     );
@@ -253,12 +322,12 @@ export const Watch: React.FC = () => {
   if (loadError || !video) {
     return (
       <div className="flex-1 p-6 w-full max-w-[1800px] mx-auto flex items-center justify-center min-h-[70vh]">
-        <div role="alert" className="max-w-sm rounded-2xl border border-[#263241] bg-[#0f151d] p-6 text-center shadow-2xl">
+        <div role="alert" className="max-w-sm rounded-2xl border border-raise bg-surface p-6 text-center ">
           <h1 className="text-base font-bold text-white">{t('watch.loadError')}</h1>
           <button
             type="button"
             onClick={() => void loadVideo(false)}
-            className="mt-5 rounded-xl bg-[#18212c] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#243142]"
+            className="mt-5 rounded-xl bg-raise px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-hover"
           >
             {t('common.retry')}
           </button>
@@ -267,17 +336,22 @@ export const Watch: React.FC = () => {
     );
   }
 
-  const isSubscribed = subscriptions.some(s => s.id === video.channel_id);
+  const isSubscribed = subscriptions.some((item) => item.id === video.channel_id);
   const isDownloaded = video.is_downloaded === 1;
   const showQueue = !!queuePlaylist && queueVideos.length > 0;
+  const ended = () => {
+    if (showQueue) playNext();
+    else if (autoNext && upNext[0]) goTo('watch', { videoId: upNext[0].id, feedId: upNext[0].feed_id || nav.feedId });
+  };
 
   const playerNode = (
     <CustomVideoPlayer
       video={video}
       isTheatre={isTheatre}
       onToggleTheatre={toggleTheatre}
-      autoPlay={!!playlistId}
-      onEnded={playNext}
+      autoPlay
+      onEnded={ended}
+      onInfo={onInfo}
     />
   );
 
@@ -290,6 +364,9 @@ export const Watch: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ liked: nextLiked === 1 }),
       });
+      if (nextLiked === 1 && settings.download_liked === 'true' && !localOnly && video.is_downloaded !== 1) {
+        void enqueueDownload({ videoId: video.id, title: video.title, channelTitle: video.channel_title, channelId: video.channel_id, thumbnailUrl: video.thumbnail_url, resolution: settings.default_max_resolution }).catch(() => {});
+      }
       notifyDataChanged();
     } catch {}
   };
@@ -327,260 +404,114 @@ export const Watch: React.FC = () => {
 
   return (
     <>
-    {isTheatre && (
-      <div className="w-full h-[calc(100dvh-3.5rem)] bg-black flex overflow-hidden">
-        <div className="flex-1 min-w-0 h-full overflow-hidden">
-          {playerNode}
+      {isTheatre && (
+        <div className="w-full h-[calc(100dvh-72px)] bg-black flex overflow-hidden">
+          <div className="flex-1 min-w-0 h-full overflow-hidden">{playerNode}</div>
+          {showQueue && <div className="hidden lg:block w-[420px] flex-shrink-0 h-full bg-ground">{queue(true)}</div>}
         </div>
-        {showQueue && (
-          <div className="hidden lg:block w-[480px] flex-shrink-0 h-full bg-[#090d12]">
-            <PlaylistQueuePanel
-              playlist={queuePlaylist!}
-              videos={queueVideos}
-              currentId={video.id}
-              shuffle={shuffle}
-              loop={loop}
-              fill
-              onPlay={playInQueue}
-              onToggleShuffle={toggleShuffle}
-              onToggleLoop={toggleLoop}
-              onClose={closeQueue}
-            />
-          </div>
-        )}
-      </div>
-    )}
-    <div className={`flex-1 w-full px-0 lg:px-6 pb-8 space-y-4 ${isTheatre ? 'pt-4 lg:pt-5' : 'pt-0 lg:pt-6'}`}>
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <div className="flex-1 min-w-0 w-full space-y-4">
-          {!isTheatre && (
-            <div
-              ref={playerBoxRef}
-              className="w-full bg-black overflow-hidden rounded-none lg:rounded-2xl shadow-2xl"
-            >
-              {playerNode}
-            </div>
-          )}
+      )}
+      <div className="flex-1 w-full max-w-[1760px] mx-auto lg:px-8 pb-14 pt-0 lg:pt-2 flex flex-col lg:flex-row gap-8">
+        <div className="flex-1 min-w-0 space-y-5">
+          {!isTheatre && <div ref={playerBoxRef} className="w-full bg-black overflow-hidden lg:rounded-[18px]">{playerNode}</div>}
 
-          <div className="px-3 sm:px-0 space-y-3">
-            {/* Video Title */}
-            <h1 className="text-base sm:text-xl font-bold text-white tracking-tight leading-snug">
-              {video.title}
-            </h1>
+          <div className="px-4 lg:px-0 space-y-5">
+            <h1 className={`text-xl sm:text-[1.625rem] leading-tight font-semibold tracking-[-0.028em] text-balance ${isTheatre ? 'pt-6' : ''}`}>{video.title}</h1>
 
-            {/* Channel Row & Action Buttons */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
-              {/* Channel Info */}
-              <div className="flex items-center justify-between sm:justify-start gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <button
-                    onClick={() => video.channel_id && goTo('channel', { channelId: video.channel_id })}
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden bg-[#2a2a2a] flex items-center justify-center hover:opacity-85 transition cursor-pointer flex-shrink-0"
-                  >
-                    <ChannelAvatar
-                      channelId={video.channel_id}
-                      url={video.channel_avatar}
-                      title={video.channel_title}
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full"
-                      textClassName="text-sm"
-                    />
-                  </button>
-
-                  <div className="min-w-0">
-                    <button
-                      onClick={() => video.channel_id && goTo('channel', { channelId: video.channel_id })}
-                      className="font-bold text-white hover:text-[#73c7e8] transition flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer truncate"
-                    >
-                      <span className="truncate">{video.channel_title}</span>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#aaa] fill-current flex-shrink-0" />
-                    </button>
-                    <span className="text-[11px] text-[#aaa] block truncate">
-                      {t('channel.videoCount', {
-                        count: localOnly
-                          ? (video.channel_downloaded_count || 0)
-                          : (video.channel_video_count || video.channel_downloaded_count || 0),
-                      })}
-                    </span>
-                  </div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <button type="button" aria-label={video.channel_title} onClick={() => video.channel_id && goTo('channel', { channelId: video.channel_id })} className="flex-shrink-0">
+                  <ChannelAvatar channelId={video.channel_id} url={video.channel_avatar} title={video.channel_title} className="w-[46px] h-[46px] rounded-full" />
+                </button>
+                <div className="min-w-0 mr-1">
+                  <button type="button" onClick={() => video.channel_id && goTo('channel', { channelId: video.channel_id })} className="block max-w-full truncate text-base font-semibold tracking-tight">{video.channel_title}</button>
+                  <span className="block truncate text-[13px] text-soft">{isDownloaded ? t('watch.onDisk') : t('watch.streaming')}</span>
                 </div>
-
-                {/* Subscribe pill button */}
                 {video.channel_id && !localOnly && (
-                  <button
-                    onClick={handleSubscribeToggle}
-                    onMouseEnter={() => setIsHoveredSub(true)}
-                    onMouseLeave={() => setIsHoveredSub(false)}
-                    disabled={isSubscribing}
-                    className={`ml-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 shadow-sm flex-shrink-0 ${
-                      isSubscribing
-                        ? 'opacity-80 cursor-wait bg-[#18212c] text-white'
-                        : isSubscribed
-                          ? isHoveredSub
-                            ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                            : 'bg-[#18212c] hover:bg-[#23303e] text-white'
-                          : 'bg-white hover:bg-white/90 text-black shadow-lg font-bold shadow-white/10'
-                    }`}
-                  >
-                    {isSubscribing ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span className="hidden sm:inline">{t('watch.fetching')}</span>
-                      </>
-                    ) : isSubscribed ? (
-                      isHoveredSub ? (
-                        <>
-                          <UserMinus className="w-3.5 h-3.5 text-red-400" />
-                          <span>{t('channel.unsubscribe')}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-[#73c7e8]" />
-                          <span>{t('channel.subscribed')}</span>
-                        </>
-                      )
-                    ) : (
-                      <span>{t('channel.subscribe')}</span>
-                    )}
+                  <button type="button" onClick={() => void handleSubscribeToggle()} disabled={isSubscribing} className={`va-btn ${isSubscribed ? '' : 'is-primary'}`}>
+                    {isSubscribing && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {isSubscribed ? t('channel.subscribed') : t('channel.subscribe')}
                   </button>
                 )}
               </div>
 
-              {/* Action Pills Bar (Horizontally scrollable on mobile) */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-                <button
-                  onClick={() => setShowPlaylistModal(true)}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold bg-[#18212c] hover:bg-[#23303e] text-[#f4f7fb] transition cursor-pointer flex-shrink-0"
-                >
-                  <ListPlus className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
-                  <span>{t('watch.addToPlaylist')}</span>
-                </button>
-
-                <button
-                  onClick={toggleLike}
-                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition cursor-pointer flex-shrink-0 ${
-                    video.liked === 1
-                      ? 'bg-[#73c7e8]/20 text-[#73c7e8] border border-[#73c7e8]/30'
-                      : 'bg-[#18212c] hover:bg-[#23303e] text-[#f4f7fb]'
-                  }`}
-                  title={t('watch.like')}
-                >
-                  <ThumbsUp className={`w-3.5 sm:w-4 h-3.5 sm:h-4 ${video.liked === 1 ? 'fill-current' : ''}`} />
-                </button>
-
-                {/* Download / Local Status */}
-                {isDownloaded ? (
-                  <button
-                    onClick={handleDelete}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold bg-[#18212c] hover:bg-rose-900/40 text-rose-400 transition cursor-pointer flex-shrink-0"
-                    title={t('watch.deleteLocal')}
-                  >
-                    <Trash2 className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
-                    <span>{t('watch.delete')}</span>
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 lg:mx-0 lg:px-0">
+                {activeDownload ? (
+                  <button type="button" onClick={() => goTo('downloads')} className="va-btn relative overflow-hidden min-w-40 !font-semibold tabular-nums" aria-label={t('downloads.active', { count: 1 })}>
+                    <span aria-hidden className="absolute inset-y-0 left-0 bg-hover transition-[width] duration-500" style={{ width: `${activeDownload.progress || 0}%` }} />
+                    <span className="relative">{activeDownload.status === 'queued' ? t('header.queued') : `${Math.round(activeDownload.progress || 0)} %`}</span>
                   </button>
-                ) : !localOnly ? (
+                ) : isDownloaded ? (
+                  <span className="va-btn hover:!bg-raise"><Check className="w-[18px] h-[18px]" />{t('card.onDisk')}</span>
+                ) : !localOnly && (
                   <button
+                    type="button"
                     onClick={() => openDownloadModal({
-                      videoId: video.id,
-                      url: `https://www.youtube.com/watch?v=${video.id}`,
-                      title: video.title,
-                      channelTitle: video.channel_title,
-                      channelId: video.channel_id,
-                      thumbnailUrl: video.thumbnail_url,
-                      durationString: video.duration_string,
+                      videoId: video.id, url: `https://www.youtube.com/watch?v=${video.id}`, title: video.title, channelTitle: video.channel_title,
+                      channelId: video.channel_id, thumbnailUrl: video.thumbnail_url, durationString: video.duration_string,
                     })}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold bg-[#18212c] hover:bg-[#23303e] text-[#f4f7fb] transition-colors duration-200 cursor-pointer flex-shrink-0"
+                    className="va-btn is-primary min-w-40"
                   >
-                    <DownloadCloud className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
-                    <span>{t('watch.download')}</span>
+                    <DownloadCloud className="w-5 h-5" />{t('watch.download')}
                   </button>
-                ) : null}
-
-                {/* Share */}
-                <button
-                  onClick={handleShare}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold bg-[#18212c] hover:bg-[#23303e] text-[#f4f7fb] transition cursor-pointer flex-shrink-0"
-                >
-                  <Share2 className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
-                  <span>{copiedLink ? t('common.copied') : t('common.share')}</span>
-                </button>
-
-                {/* Open on YouTube */}
-                <a
-                  href={`https://www.youtube.com/watch?v=${video.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1.5 sm:p-2 bg-[#18212c] hover:bg-[#23303e] text-[#aaa] hover:text-white rounded-full transition flex-shrink-0"
-                  title={t('card.openYoutube')}
-                >
-                  <ExternalLink className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
-                </a>
+                )}
+                <button type="button" onClick={() => void toggleLike()} aria-pressed={video.liked === 1} aria-label={t('watch.like')} title={t('watch.like')} className={`va-btn is-round ${video.liked === 1 ? 'is-primary' : ''}`}><ThumbsUp className="w-5 h-5" /></button>
+                <button type="button" onClick={() => setShowPlaylistModal(true)} aria-label={t('watch.addToPlaylist')} title={t('watch.addToPlaylist')} className="va-btn is-round"><ListPlus className="w-5 h-5" /></button>
+                <button type="button" onClick={handleShare} aria-label={copiedLink ? t('common.copied') : t('common.share')} title={copiedLink ? t('common.copied') : t('common.share')} className="va-btn is-round">{copiedLink ? <Check className="w-5 h-5" /> : <Share2 className="w-5 h-5" />}</button>
+                {!localOnly && <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer" aria-label={t('card.openYoutube')} title={t('card.openYoutube')} className="va-btn is-round"><ExternalLink className="w-5 h-5" /></a>}
+                {isDownloaded && <button type="button" onClick={() => void handleDelete()} aria-label={t('watch.deleteLocal')} title={t('watch.deleteLocal')} className="va-btn is-round"><Trash2 className="w-5 h-5" /></button>}
               </div>
             </div>
 
-            {/* Description & Stats Box */}
-            <div className="va-description-panel bg-[#18212c]/60 hover:bg-[#18212c] rounded-2xl p-3.5 sm:p-4 text-xs transition space-y-2">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#aaa]">
-              {video.view_count !== undefined && video.view_count !== null && (
-                <span className="font-semibold text-white">{formatViews(video.view_count, locale)}</span>
-              )}
-              {video.upload_date && (
-                <>
-                  <span className="text-[#657383]">•</span>
-                  <span>{formatUploadDate(video.upload_date, locale)}</span>
-                </>
-              )}
-              {isDownloaded && video.file_size ? (
-                <>
-                  <span className="text-[#657383]">•</span>
-                  <span>{formatFileSize(video.file_size, locale)}</span>
-                </>
-              ) : null}
-            </div>
-
-            {video.description ? (
-              <ExpandableText text={video.description} className="text-sm text-[#ddd]" />
-            ) : (
-              <p className="text-[#888] italic text-sm">{t('watch.noDescription')}</p>
+            {feed && !localOnly && (
+              <div className="va-panel !rounded-2xl min-h-[72px] py-3.5 pl-5 pr-3.5 flex flex-wrap items-center justify-between gap-3">
+                {reaction ? <p className="text-sm font-semibold">{t(reaction === 'more' ? 'feeds.moreDone' : 'feeds.lessDone')}</p> : (
+                  <>
+                    <p className="text-sm font-semibold">{t('feeds.from', { feed: feedTitle(feed, t) })}</p>
+                    <span className="flex gap-2">
+                      <button type="button" className="va-btn" onClick={() => void react('more')}>{t('feeds.more')}</button>
+                      <button type="button" className="va-btn" onClick={() => void react('less')}>{t('feeds.less')}</button>
+                    </span>
+                  </>
+                )}
+              </div>
             )}
-          </div>
-        </div>
-        </div>
 
-        <div className="w-full lg:w-[480px] flex-shrink-0 space-y-3 px-3 sm:px-0">
-          {showQueue && (
-            <div className={isTheatre ? 'lg:hidden' : undefined}>
-              <PlaylistQueuePanel
-                playlist={queuePlaylist!}
-                videos={queueVideos}
-                currentId={video.id}
-                shuffle={shuffle}
-                loop={loop}
-                maxHeight={playerH && playerH > 120 ? playerH : 360}
-                onPlay={playInQueue}
-                onToggleShuffle={toggleShuffle}
-                onToggleLoop={toggleLoop}
-                onClose={closeQueue}
-              />
+            <div className="space-y-2 text-[15px]">
+              <p className="font-semibold">
+                {[
+                  settings.hide_counts !== 'true' && video.view_count ? formatViews(video.view_count, locale) : '',
+                  video.upload_date ? formatUploadDate(video.upload_date, locale) : '',
+                  isDownloaded && video.file_size ? formatFileSize(video.file_size, locale) : '',
+                ].filter(Boolean).join(' · ')}
+              </p>
+              {video.description
+                ? <ExpandableText text={video.description} className="max-w-[78ch] text-[15px] leading-relaxed text-[#cfd6de]" />
+                : <p className="text-soft">{t('watch.noDescription')}</p>}
             </div>
-          )}
-          <h2 className="va-section-heading text-sm font-bold text-white px-1">
-            {t('watch.related')}
-          </h2>
-
-          <div className="space-y-1">
-            {related.map((item) => (
-              <VideoCard key={item.id} video={item} layout="horizontal" />
-            ))}
           </div>
         </div>
+
+        <aside className="w-full lg:w-[400px] xl:w-[420px] flex-shrink-0 px-4 lg:px-0 space-y-5">
+          {showQueue && <div className={isTheatre ? 'lg:hidden' : undefined}>{queue(false)}</div>}
+          <div className="flex flex-wrap gap-2">
+            {tabs.map((tab) => <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setNextTab(tab.id)} className="va-chip max-w-full"><span className="truncate">{tab.label}</span></button>)}
+          </div>
+          <div className="space-y-4">
+            {upNext.map((item) => <VideoCard key={`${activeTab}:${item.id}`} video={item} layout="horizontal" />)}
+            {upNext.length === 0 && <p className="text-sm text-soft">{nextLoading ? t('watch.loading') : t('watch.nothingNext')}</p>}
+          </div>
+          <label className="min-h-11 flex items-center justify-between gap-4 text-sm font-medium cursor-pointer">
+            {t('watch.autoNext')}
+            <input type="checkbox" role="switch" className="va-switch" checked={autoNext} onChange={(event) => { setAutoNext(event.target.checked); writeAutoNext(event.target.checked); }} />
+          </label>
+        </aside>
       </div>
-    </div>
-    <AddToPlaylistModal
-      open={showPlaylistModal}
-      videoId={video.id}
-      onClose={() => setShowPlaylistModal(false)}
-      onLikedChange={(liked) => setVideo((prev) => prev ? { ...prev, liked: liked ? 1 : 0 } : null)}
-    />
+      <AddToPlaylistModal
+        open={showPlaylistModal}
+        videoId={video.id}
+        onClose={() => setShowPlaylistModal(false)}
+        onLikedChange={(liked) => setVideo((previous) => previous ? { ...previous, liked: liked ? 1 : 0 } : null)}
+      />
     </>
   );
 };

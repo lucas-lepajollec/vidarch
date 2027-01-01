@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { parseQualityNote } from '../utils/qualityNote';
 
 export const Downloads: React.FC = () => {
-  const { goTo } = useVidArch();
+  const { goTo, localOnly } = useVidArch();
   const { queue, refreshQueue } = useDownloadQueue();
   const { t, locale } = useI18n();
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'error'>('all');
@@ -96,14 +96,14 @@ export const Downloads: React.FC = () => {
     (filteredPastTasks.length > 0 || filter !== 'all');
 
   return (
-    <div className="flex-1 w-full px-4 sm:px-6 pt-6 pb-8 space-y-6 text-[#f4f7fb]">
+    <div className="flex-1 w-full px-4 sm:px-6 lg:pl-4 lg:pr-8 pt-2 pb-10 space-y-6 text-ink">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">
+          <h1 className="va-title">
             {t('downloads.manager')}
           </h1>
-          <p className="text-xs text-[#aaa] mt-1">
-            {t('downloads.subtitle')}
+          <p className="text-[13px] text-soft mt-1">
+            {localOnly ? t('downloads.pausedHint') : t('downloads.subtitle')}
           </p>
         </div>
 
@@ -111,7 +111,7 @@ export const Downloads: React.FC = () => {
           {activeTasks.length > 0 && (
             <button
               onClick={handleCancelAll}
-              className="flex items-center gap-1.5 text-xs text-red-300 hover:text-white bg-red-500/15 hover:bg-red-500/25 px-4 py-2 rounded-full transition cursor-pointer font-semibold"
+              className="va-btn"
             >
               <X className="w-3.5 h-3.5" />
               <span>{t('downloads.cancelAll')}</span>
@@ -120,7 +120,7 @@ export const Downloads: React.FC = () => {
           {pastTasks.length > 0 && (
             <button
               onClick={handleClearCompleted}
-              className="flex items-center gap-1.5 text-xs text-[#aaa] hover:text-white bg-[#18212c] hover:bg-[#23303e] px-4 py-2 rounded-full transition cursor-pointer font-medium"
+              className="va-btn"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{t('downloads.clearDone')}</span>
@@ -139,11 +139,8 @@ export const Downloads: React.FC = () => {
           <button
             key={chip.id}
             onClick={() => setFilter(chip.id as any)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-              filter === chip.id
-                ? 'bg-white text-black font-bold shadow-sm'
-                : 'bg-[#18212c] hover:bg-[#23303e] text-[#f4f7fb]'
-            }`}
+            aria-pressed={filter === chip.id}
+            className="va-chip"
           >
             {chip.label}
           </button>
@@ -154,7 +151,7 @@ export const Downloads: React.FC = () => {
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-white tracking-tight">
             {t('downloads.activeTitle')}
-            <span className="ml-2 text-sm font-normal text-[#657383]">{activeTasks.length}</span>
+            <span className="ml-2 text-sm font-normal text-mute">{activeTasks.length}</span>
           </h2>
 
           <div className="space-y-1">
@@ -166,9 +163,9 @@ export const Downloads: React.FC = () => {
               return (
                 <div
                   key={task.id}
-                  className="flex gap-3 p-2 rounded-2xl hover:bg-[#0f151d] transition group"
+                  className="flex gap-3 p-2 rounded-2xl hover:bg-surface transition group"
                 >
-                  <div className="relative w-36 sm:w-44 aspect-video rounded-xl overflow-hidden bg-[#222] flex-shrink-0">
+                  <div className="relative w-36 sm:w-44 aspect-video rounded-xl overflow-hidden bg-raise flex-shrink-0">
                     {task.video_id ? (
                       <MediaThumb
                         video={{ id: task.video_id, thumbnail_url: task.thumbnail_url }}
@@ -176,18 +173,18 @@ export const Downloads: React.FC = () => {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full bg-[#18212c] flex items-center justify-center text-white/40">
+                      <div className="w-full h-full bg-raise flex items-center justify-center text-white/40">
                         <DownloadCloud className="w-5 h-5" />
                       </div>
                     )}
                     {task.resolution && (
-                      <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                      <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-xs font-bold px-1.5 py-0.5 rounded">
                         {task.resolution}
                       </span>
                     )}
                     <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/15">
                       <div
-                        className={`h-full progress-fill ${isQueued || isProcessing ? 'bg-[#aaa] animate-pulse-subtle' : 'bg-[#ff5a67]'}`}
+                        className={`h-full progress-fill ${isQueued || isProcessing ? 'bg-soft animate-pulse-subtle' : 'bg-brand'}`}
                         style={{ width: isQueued || isProcessing ? '100%' : `${Math.max(4, percent)}%` }}
                       />
                     </div>
@@ -197,9 +194,9 @@ export const Downloads: React.FC = () => {
                     <h3 className="text-sm font-semibold text-white line-clamp-2 leading-snug">
                       {task.title}
                     </h3>
-                    <p className="text-xs text-[#aaa] mt-1 truncate">{task.channel_title}</p>
-                    <p className="text-[11px] text-[#657383] mt-1.5 truncate">
-                      {isQueued ? (
+                    <p className="text-[13px] text-soft mt-1 truncate">{task.channel_title}</p>
+                    <p className="text-xs text-mute mt-1.5 truncate">
+                      {isQueued && localOnly ? t('downloads.paused') : isQueued ? (
                         <span className="inline-flex items-center gap-1.5">
                           <Clock className="w-3 h-3" />
                           {t('downloads.queued')}
@@ -224,7 +221,7 @@ export const Downloads: React.FC = () => {
 
                   <button
                     onClick={() => handleCancel(task.id)}
-                    className="self-start p-1.5 text-[#aaa] hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer flex-shrink-0"
+                    className="self-start p-1.5 text-soft hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer flex-shrink-0"
                     title={t('downloads.cancel')}
                   >
                     <X className="w-4 h-4" />
@@ -240,7 +237,7 @@ export const Downloads: React.FC = () => {
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-white tracking-tight">
             {historyTitle}
-            <span className="ml-2 text-sm font-normal text-[#657383]">{filteredPastTasks.length}</span>
+            <span className="ml-2 text-sm font-normal text-mute">{filteredPastTasks.length}</span>
           </h2>
 
           {filteredPastTasks.length > 0 ? (
@@ -258,10 +255,10 @@ export const Downloads: React.FC = () => {
                       if (canWatch) goTo('watch', { videoId: task.video_id });
                     }}
                     className={`flex items-start gap-3 p-2 rounded-2xl transition group ${
-                      canWatch ? 'hover:bg-[#0f151d] cursor-pointer' : 'hover:bg-[#0f151d]/60'
+ canWatch ? 'hover:bg-surface cursor-pointer' : 'hover:bg-surface/60'
                     }`}
                   >
-                    <div className="relative w-36 sm:w-44 aspect-video rounded-xl overflow-hidden bg-[#222] flex-shrink-0">
+                    <div className="relative w-36 sm:w-44 aspect-video rounded-xl overflow-hidden bg-raise flex-shrink-0">
                       {task.video_id ? (
                         <MediaThumb
                           video={{ id: task.video_id, thumbnail_url: task.thumbnail_url }}
@@ -269,23 +266,23 @@ export const Downloads: React.FC = () => {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="w-full h-full bg-[#18212c] flex items-center justify-center text-white/40">
+                        <div className="w-full h-full bg-raise flex items-center justify-center text-white/40">
                           <DownloadCloud className="w-5 h-5" />
                         </div>
                       )}
                       {task.resolution && (
-                        <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                        <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-xs font-bold px-1.5 py-0.5 rounded">
                           {task.resolution}
                         </span>
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0 py-0.5">
-                      <h3 className={`text-sm font-semibold text-white line-clamp-2 leading-snug ${canWatch ? 'group-hover:text-[#73c7e8]' : ''}`}>
+                      <h3 className={`text-sm font-semibold text-white line-clamp-2 leading-snug ${canWatch ? 'group-hover:text-ink' : ''}`}>
                         {task.title}
                       </h3>
-                      <p className="text-xs text-[#aaa] mt-1 truncate">{task.channel_title}</p>
-                      <p className={`text-[11px] mt-1.5 ${isError ? 'text-rose-400/90' : 'text-[#657383]'}`}>
+                      <p className="text-[13px] text-soft mt-1 truncate">{task.channel_title}</p>
+                      <p className={`text-xs mt-1.5 ${isError ? 'text-ink' : 'text-mute'}`}>
                         {isError
                           ? (task.error_message || t('downloads.failed'))
                           : task.status === 'canceled'
@@ -294,7 +291,7 @@ export const Downloads: React.FC = () => {
                               <>
                                 <span className="truncate">{formatDate(task.completed_at || task.created_at)}</span>
                                 {qualityNote && (
-                                  <span className={`block mt-0.5 ${qualityNote.direction === 'lower' ? 'text-amber-400/90' : 'text-sky-400/90'}`}>
+                                  <span className={`block mt-0.5 ${qualityNote.direction === 'lower' ? 'text-soft' : 'text-soft'}`}>
                                     {t(
                                       qualityNote.direction === 'higher' ? 'downloads.qualityHigher' : 'downloads.qualityLower',
                                       { requested: qualityNote.requested, actual: qualityNote.actual }
@@ -313,7 +310,7 @@ export const Downloads: React.FC = () => {
                             e.stopPropagation();
                             handleRetry(task.id);
                           }}
-                          className="p-1.5 text-[#aaa] hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+                          className="p-1.5 text-soft hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
                           title={t('common.retry')}
                         >
                           <RotateCcw className="w-4 h-4" />
@@ -324,7 +321,7 @@ export const Downloads: React.FC = () => {
                           e.stopPropagation();
                           handleDelete(task.id);
                         }}
-                        className="p-1.5 text-[#aaa] hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+                        className="p-1.5 text-soft hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
                         title={t('history.remove')}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -335,7 +332,7 @@ export const Downloads: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="py-8 text-center text-xs text-[#888]">
+            <div className="py-8 text-center text-[13px] text-mute">
               {t('downloads.emptyCat')}
             </div>
           )}
@@ -344,12 +341,12 @@ export const Downloads: React.FC = () => {
 
       {queue.length === 0 && (
         <div className="py-20 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-4">
-          <div className="w-20 h-20 rounded-full bg-[#18212c] flex items-center justify-center text-[#aaa]">
+          <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center text-soft">
             <DownloadCloud className="w-10 h-10" />
           </div>
           <div>
             <h2 className="font-bold text-lg text-white">{t('downloads.empty')}</h2>
-            <p className="text-xs text-[#aaa] mt-1">
+            <p className="text-[13px] text-soft mt-1">
               {t('downloads.emptyBody')}
             </p>
           </div>

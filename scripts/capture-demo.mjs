@@ -121,7 +121,7 @@ async function capture(page, name) {
 }
 
 async function goToNav(page, name) {
-  await page.getByRole('button', { name, exact: true }).locator('visible=true').first().click();
+  await page.getByRole('link', { name, exact: true }).locator('visible=true').first().click();
 }
 
 let browser;
@@ -154,13 +154,19 @@ try {
   await page.waitForTimeout(600);
   await capture(page, 'vidarch-demo-downloads');
 
+  await page.getByRole('link', { name: 'How films are made', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Edit this feed' }).click();
+  await page.getByText('What it gives').waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(2_500);
+  await capture(page, 'vidarch-demo-feed');
+
   await goToNav(page, 'Home');
-  await page.getByText('Big Buck Bunny', { exact: true }).first().click();
+  await page.getByRole('link', { name: 'Big Buck Bunny', exact: true }).first().click();
   await page.waitForTimeout(1_200);
   await capture(page, 'vidarch-demo-watch');
 
-  await goToNav(page, 'Settings');
-  await page.getByRole('heading', { name: 'Settings' }).waitFor({ timeout: 20_000 });
+  await page.goto(`${baseURL}/settings?lang=en`);
+  await page.getByText('Backup player').waitFor({ timeout: 20_000 });
   await capture(page, 'vidarch-demo-settings');
   await desktop.close();
 } finally {

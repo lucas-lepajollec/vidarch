@@ -17,6 +17,7 @@ import { useDownloadQueue } from '../../context/VidArchContext';
 import { VidArchLogo } from '../common/VidArchLogo';
 import { ChannelAvatar } from '../common/ChannelAvatar';
 import { useI18n } from '../../i18n/I18nProvider';
+import { ModeSwitch } from './ModeSwitch';
 import { ownerDisplayTitle } from '../../utils/channelTitle';
 import { AnchoredPopover } from '../common/AnchoredPopover';
 
@@ -47,7 +48,7 @@ const SearchHistoryList: React.FC<{
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onRemove(item.id)}
-          className="p-1.5 mr-0.5 rounded-lg text-[#8794a3] hover:text-white hover:bg-white/[0.06] cursor-pointer flex-shrink-0"
+          className="p-1.5 mr-0.5 rounded-lg text-mute hover:text-white hover:bg-white/[0.06] cursor-pointer flex-shrink-0"
           title={removeLabel}
           aria-label={removeLabel}
         >
@@ -65,7 +66,7 @@ interface HeaderProps {
 const MenuProgress: React.FC<{ value?: number; indeterminate?: boolean }> = ({ value, indeterminate }) => (
   <span className="mt-1.5 block h-0.5 w-full rounded-full bg-white/10 overflow-hidden">
     <span
-      className={`block h-full rounded-full bg-[#73c7e8] ${indeterminate ? 'menu-progress-indeterminate' : 'progress-fill'}`}
+      className={`block h-full rounded-full bg-ink ${indeterminate ? 'menu-progress-indeterminate' : 'progress-fill'}`}
       style={indeterminate ? undefined : { width: `${Math.min(100, Math.max(4, value || 0))}%` }}
     />
   </span>
@@ -181,12 +182,12 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   }, [historyOpen, isMobileSearchOpen]);
 
   return (
-    <header className="va-header fixed top-0 left-0 right-0 z-50 h-14 bg-[#090d12] border-b border-[#18212c] px-3 sm:px-4 flex items-center justify-between select-none overflow-visible">
+    <header className="fixed top-0 inset-x-0 z-50 h-[72px] bg-ground px-2 sm:px-4 flex items-center gap-3 lg:gap-6 select-none">
       {/* ========================================================================= */}
       {/* MOBILE FULL-SCREEN SEARCH OVERLAY (when active on mobile)                */}
       {/* ========================================================================= */}
       {isMobileSearchOpen ? (
-        <div className="fixed inset-0 z-50 bg-[#090d12] flex flex-col animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-50 bg-ground flex flex-col animate-in fade-in duration-300">
           <div className="h-14 px-2 flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
@@ -194,14 +195,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 setIsMobileSearchOpen(false);
                 setHistoryOpen(false);
               }}
-              className="p-2 rounded-full hover:bg-white/10 text-[#f4f7fb] cursor-pointer flex-shrink-0"
+              className="p-2 rounded-full hover:bg-white/10 text-ink cursor-pointer flex-shrink-0"
               title={t('header.searchClose')}
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
 
             <form onSubmit={handleSearchSubmit} className="flex-1 flex items-center">
-              <div className="flex-1 flex items-center bg-[#0c1118] border border-[#24303d] rounded-full px-3.5 py-1.5 focus-within:border-[#73c7e8]">
+              <div className="flex-1 flex items-center bg-surface border border-raise rounded-full px-3.5 py-1.5 focus-within:border-ink">
                 <input
                   ref={mobileInputRef}
                   type="text"
@@ -210,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                   onFocus={openSearchHistory}
                   placeholder={localOnly ? t('header.searchPlaceholderLocal') : t('header.searchPlaceholder')}
                   aria-label={t('header.search')}
-                  className="w-full bg-transparent text-[16px] sm:text-sm text-white focus:outline-none placeholder-[#657383]"
+                  className="w-full bg-transparent text-[16px] sm:text-sm text-white focus:outline-none placeholder-mute"
                   autoComplete="off"
                 />
                 {searchQuery && (
@@ -218,7 +219,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label={t('common.clear')}
-                    className="p-1 text-[#aaa] hover:text-white"
+                    className="p-1 text-soft hover:text-white"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -227,7 +228,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <button
                 type="submit"
                 aria-label={t('header.search')}
-                className="p-2 ml-1 text-[#f4f7fb] hover:text-white transition cursor-pointer"
+                className="p-2 ml-1 text-ink hover:text-white transition cursor-pointer"
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -235,7 +236,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           </div>
 
           {showHistory && (
-            <div className="flex-1 overflow-y-auto border-t border-[#18212c]">
+            <div className="flex-1 overflow-y-auto border-t border-raise">
               <SearchHistoryList
                 items={filteredHistory}
                 onPick={runSearch}
@@ -252,10 +253,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       {/* ========================================================================= */}
       
       {/* Left: Hamburger & Logo */}
-      <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0 z-20">
+      <div className="flex items-center gap-1 flex-shrink-0 lg:w-[232px]">
         <button
           onClick={onToggleSidebar}
-          className="p-2 hover:bg-white/10 rounded-full transition text-[#f4f7fb] cursor-pointer"
+          className="p-2 hover:bg-white/10 rounded-full transition text-ink cursor-pointer"
           title={t('nav.menu')}
         >
           <Menu className="w-5 h-5" />
@@ -271,11 +272,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       </div>
 
       {/* Center: Desktop search — lg+ only so landscape phones keep the portrait icon */}
-      <div className="hidden lg:flex absolute left-1/2 -translate-x-1/2 w-full max-w-[500px] md:max-w-[560px] lg:max-w-[620px] px-4 justify-center z-10 pointer-events-auto">
-        <div ref={desktopSearchRef} className="relative w-full">
-          <form onSubmit={handleSearchSubmit} className="va-search-shell flex items-center w-full">
-            <div className="flex items-center flex-1 bg-transparent px-4 py-1.5 transition">
-              <Search className="w-4 h-4 text-[#888] mr-2 flex-shrink-0" />
+      <div className="hidden lg:flex flex-1 min-w-0 justify-center">
+        <div ref={desktopSearchRef} className="relative w-full max-w-[560px]">
+          <form onSubmit={handleSearchSubmit} className="flex items-center w-full h-11 rounded-full bg-surface overflow-hidden">
+            <div className="flex items-center flex-1 px-5">
+              <Search className="w-[18px] h-[18px] text-soft mr-3 flex-shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
@@ -284,7 +285,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 onClick={openSearchHistory}
                 placeholder={localOnly ? t('header.searchPlaceholderLocal') : t('header.searchPlaceholder')}
                 aria-label={t('header.search')}
-                className="w-full bg-transparent text-[16px] sm:text-sm text-[#f4f7fb] placeholder-[#657383] focus:outline-none"
+                className="w-full bg-transparent text-[15px] text-ink placeholder-soft focus:outline-none"
                 autoComplete="off"
               />
               {searchQuery && (
@@ -292,7 +293,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label={t('common.clear')}
-                  className="text-[#888] hover:text-white p-0.5 rounded-full hover:bg-white/10 cursor-pointer"
+                  className="text-mute hover:text-white p-0.5 rounded-full hover:bg-white/10 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -300,7 +301,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
             <button
               type="submit"
-              className="va-search-button text-[#f4f7fb] px-5 py-2 border-0 flex items-center justify-center transition cursor-pointer flex-shrink-0"
+              className="sr-only"
               title={t('header.search')}
             >
               <Search className="w-4 h-4" />
@@ -321,46 +322,59 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       </div>
 
       {/* Right: Search (mobile) + Settings + Account */}
-      <div className="flex items-center gap-1 sm:gap-1.5 justify-end flex-shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2 justify-end flex-shrink-0 ml-auto lg:ml-0">
         <button
           onClick={() => setIsMobileSearchOpen(true)}
-          className="lg:hidden p-2 rounded-full hover:bg-white/10 text-[#f4f7fb] transition cursor-pointer"
+          className="lg:hidden p-2 rounded-full hover:bg-white/10 text-ink transition cursor-pointer"
           title={t('header.search')}
         >
           <Search className="w-5 h-5" />
         </button>
 
+        <ModeSwitch className="hidden md:inline-flex" />
+
         <button
-          onClick={() => goTo('settings')}
-          className={`p-2 rounded-full transition cursor-pointer ${
-            nav.page === 'settings' 
-              ? 'bg-white/20 text-white' 
-              : 'hover:bg-white/10 text-[#aaa] hover:text-white'
-          }`}
-          title={t('nav.settings')}
+          type="button"
+          onClick={openImportModal}
+          className="va-btn is-round hidden sm:inline-flex !bg-surface hover:!bg-hover"
+          aria-label={t('header.import')}
+          title={t('header.import')}
         >
-          <SettingsIcon className="w-4 h-4" />
+          <Plus className="w-5 h-5" />
         </button>
+
+        {activeTask && (
+          <button
+            type="button"
+            onClick={() => goTo('downloads')}
+            className="va-btn hidden sm:inline-flex !bg-surface hover:!bg-hover tabular-nums !font-semibold"
+            aria-label={t('nav.downloads')}
+            title={t('nav.downloads')}
+          >
+            <Download className="w-[18px] h-[18px]" />
+            {localOnly ? t('downloads.paused') : `${Math.round(activeTask.progress || 0)} %`}
+          </button>
+        )}
 
         <div className="relative">
           <button
             ref={accountBtnRef}
             type="button"
             onClick={() => setAccountOpen((open) => !open)}
-            className="relative w-8 h-8 rounded-full flex items-center justify-center bg-[#18212c] cursor-pointer flex-shrink-0 outline-none hover:opacity-90 transition"
+            className="relative w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0"
             title={t('nav.yourChannel')}
           >
-            <span className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center">
+            <span className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center">
               {myChannel ? (
                 <ChannelAvatar
                   channelId={myChannel.id}
                   url={myChannel.avatar_url}
                   title={ownerDisplayTitle(myChannel.title, t('mych.defaultTitle'))}
                   className="w-full h-full rounded-full"
-                  textClassName="text-xs"
+                  textClassName="text-[13px]"
                 />
               ) : (
-                <span className="w-full h-full bg-[#18212c] text-[#aaa] flex items-center justify-center">
+                <span className="w-full h-full bg-raise text-soft flex items-center justify-center">
                   <User className="w-4 h-4" />
                 </span>
               )}
@@ -400,7 +414,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                       url={ch.avatar_url}
                       title={ownerDisplayTitle(ch.title, t('mych.defaultTitle'))}
                       className="w-7 h-7 rounded-full"
-                      textClassName="text-[10px]"
+                      textClassName="text-xs"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
@@ -428,6 +442,17 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             )}
 
             <div className="va-menu-sep" />
+
+            <div className="px-1 pb-2 md:hidden"><ModeSwitch className="w-full !bg-surface [&>button]:flex-1" /></div>
+
+            <button
+              type="button"
+              onClick={() => { setAccountOpen(false); goTo('settings'); }}
+              className="va-menu-item"
+            >
+              <SettingsIcon className="va-menu-icon" />
+              <span>{t('nav.settings')}</span>
+            </button>
 
             <button
               type="button"
@@ -478,7 +503,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                           : t('header.downloadInProgress')}
                     </span>
                     {activeTask.status === 'downloading' && (
-                      <span className="text-[11px] tabular-nums font-medium text-white/45 flex-shrink-0">
+                      <span className="text-xs tabular-nums font-medium text-white/45 flex-shrink-0">
                         {Math.round(activeTask.progress)}%
                       </span>
                     )}

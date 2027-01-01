@@ -40,18 +40,18 @@ export const VidArchLogo: React.FC<VidArchLogoProps> = ({
 
   const textDimensions = {
     sm: 'text-[15px]',
-    md: 'text-lg',
+    md: 'text-xl',
     lg: 'text-[1.65rem]',
   }[size];
 
   return (
-    <div className={`flex items-center gap-1.5 select-none ${className}`}>
-      <VidArchMark className={`va-logo-mark ${iconDimensions} flex-shrink-0`} />
+    <div className={`flex items-center gap-2 select-none ${className}`}>
+      <VidArchMark className={`text-brand ${iconDimensions} flex-shrink-0`} />
       {wordmark && (
         <span
-          className={`va-wordmark font-semibold text-white ${textDimensions} tracking-[-0.035em] leading-none`}
+          className={`font-semibold text-white ${textDimensions} tracking-[-0.035em] leading-none`}
         >
-          <span>Vid</span><span className="text-[#ff7180]">Arch</span>
+          VidArch
         </span>
       )}
     </div>

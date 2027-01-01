@@ -20,6 +20,13 @@ const ALLOWED_SETTINGS = new Set([
   'ui_language',
   'local_only',
   'scan_enabled',
+  'stream_player',
+  'stream_max_height',
+  'stream_fallback',
+  'download_liked',
+  'hide_counts',
+  'feed_no_shorts',
+  'feed_no_clickbait',
 ]);
 
 const COOKIES_MAX_BYTES = 2 * 1024 * 1024;
@@ -195,6 +202,9 @@ router.put('/settings', (req, res) => {
         if (k === 'ui_language' && !['en', 'fr', 'es', 'de'].includes(value)) continue;
         if (k === 'local_only' && !['true', 'false'].includes(value)) continue;
         if (k === 'scan_enabled' && !['true', 'false'].includes(value)) continue;
+        if (k === 'stream_player' && !['vidarch', 'youtube', 'off'].includes(value)) continue;
+        if (k === 'stream_max_height' && !['480', '720', '1080', '1440', '2160'].includes(value)) continue;
+        if (['stream_fallback', 'download_liked', 'hide_counts', 'feed_no_shorts', 'feed_no_clickbait'].includes(k) && !['true', 'false'].includes(value)) continue;
         if (k === 'concurrent_downloads') {
           const n = parseInt(value, 10);
           if (!Number.isFinite(n) || n < 1 || n > 4) continue;
@@ -208,7 +218,8 @@ router.put('/settings', (req, res) => {
     if (settings.auto_scan_interval !== undefined) {
       scannerService.initCron();
     }
-    if (settings.concurrent_downloads !== undefined) {
+    if (settings.local_only === 'true') downloadQueue.pauseForLocalMode();
+    if (settings.concurrent_downloads !== undefined || settings.local_only === 'false') {
       downloadQueue.processNext();
     }
     res.json({ success: true });

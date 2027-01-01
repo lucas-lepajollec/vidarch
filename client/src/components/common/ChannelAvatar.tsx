@@ -15,7 +15,7 @@ export const ChannelAvatar: React.FC<ChannelAvatarProps> = ({
   url,
   title = '',
   className = 'w-9 h-9 rounded-full',
-  textClassName: _textClassName = 'text-xs',
+  textClassName: _textClassName = 'text-[13px]',
 }) => {
   const src = avatarSrc(channelId, url);
   const [failed, setFailed] = useState(false);
@@ -25,7 +25,7 @@ export const ChannelAvatar: React.FC<ChannelAvatarProps> = ({
   }, [src]);
 
   return (
-    <div className={`${className} overflow-hidden bg-[#18212c] flex-shrink-0 flex items-center justify-center`}>
+    <div className={`${className} overflow-hidden bg-raise flex-shrink-0 flex items-center justify-center`}>
       {src && !failed ? (
         <img
           src={src}
@@ -35,7 +35,7 @@ export const ChannelAvatar: React.FC<ChannelAvatarProps> = ({
           onError={() => setFailed(true)}
         />
       ) : (
-        <div className="w-full h-full bg-[#18212c] flex items-center justify-center text-[#aaa]">
+        <div className="w-full h-full bg-raise flex items-center justify-center text-soft">
           <User className="w-[52%] h-[52%]" />
         </div>
       )}

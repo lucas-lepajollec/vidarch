@@ -129,20 +129,20 @@ export const LinkedChannelsSettings: React.FC = () => {
 
   if (localOnly) {
     return (
-      <p className="text-xs text-[#aaa]">{t('settings.channelsLocalOnly')}</p>
+      <p className="text-[13px] text-soft">{t('settings.channelsLocalOnly')}</p>
     );
   }
 
   return (
     <div className="space-y-8">
-      <div className="space-y-4 border-t border-b border-[#18212c] py-6">
+      <div className="space-y-4 border-t border-b border-raise py-6">
         <div>
           <h2 className="text-sm font-semibold text-white">{t('settings.primaryLinkTitle')}</h2>
-          <p className="text-xs text-[#aaa] mt-1 leading-relaxed max-w-xl">{t('settings.primaryLinkHint')}</p>
+          <p className="text-[13px] text-soft mt-1 leading-relaxed max-w-xl">{t('settings.primaryLinkHint')}</p>
         </div>
 
         {personal?.linked_youtube_id ? (
-          <div className="flex items-center justify-between gap-3 bg-[#0f151d] border border-[#18212c] rounded-2xl p-3.5">
+          <div className="flex items-center justify-between gap-3 bg-surface border border-raise rounded-2xl p-3.5">
             <div className="flex items-center gap-3 min-w-0">
               <ChannelAvatar
                 channelId={personal.id}
@@ -152,7 +152,7 @@ export const LinkedChannelsSettings: React.FC = () => {
               />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white truncate">{ownerDisplayTitle(personal.title, t('mych.defaultTitle'))}</p>
-                <p className="text-[11px] text-[#aaa] truncate">{t('mych.linkedAs', { handle: primaryHandleLabel })}</p>
+                <p className="text-xs text-soft truncate">{t('mych.linkedAs', { handle: primaryHandleLabel })}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -168,7 +168,7 @@ export const LinkedChannelsSettings: React.FC = () => {
                 type="button"
                 onClick={handlePrimaryUnlink}
                 disabled={busyId === 'primary'}
-                className="flex-shrink-0 text-xs font-semibold text-[#aaa] hover:text-white px-3 py-2 rounded-full hover:bg-white/5 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                className="flex-shrink-0 text-[13px] font-semibold text-soft hover:text-white px-3 py-2 rounded-full hover:bg-white/5 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
               >
                 {busyId === 'primary' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Unlink className="w-3.5 h-3.5" />}
                 <span>{t('mych.unlinkYt')}</span>
@@ -181,12 +181,12 @@ export const LinkedChannelsSettings: React.FC = () => {
               value={primaryHandle}
               onChange={(e) => setPrimaryHandle(e.target.value)}
               placeholder={t('mych.linkYtPlaceholder')}
-              className="flex-1 bg-[#0c1118] border border-[#23303e] focus:border-white text-white text-xs rounded-xl px-3.5 py-2.5 outline-none transition"
+              className="flex-1 bg-surface border border-hover focus:border-white text-white text-[13px] rounded-xl px-3.5 py-2.5 outline-none transition"
             />
             <button
               type="submit"
               disabled={isLinkingPrimary || !primaryHandle.trim()}
-              className="bg-white hover:bg-white/90 text-black text-xs font-bold px-4 py-2.5 rounded-full transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5"
+              className="bg-white hover:bg-white/90 text-black text-[13px] font-bold px-4 py-2.5 rounded-full transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5"
             >
               {isLinkingPrimary ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
               <span>{t('mych.linkYtSubmit')}</span>
@@ -198,7 +198,7 @@ export const LinkedChannelsSettings: React.FC = () => {
       <div className="space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-white">{t('settings.extraLinkTitle')}</h2>
-          <p className="text-xs text-[#aaa] mt-1 leading-relaxed max-w-xl">{t('settings.extraLinkHint')}</p>
+          <p className="text-[13px] text-soft mt-1 leading-relaxed max-w-xl">{t('settings.extraLinkHint')}</p>
         </div>
 
         {extras.length > 0 && (
@@ -206,12 +206,12 @@ export const LinkedChannelsSettings: React.FC = () => {
             {extras.map((ch) => {
               const isActive = myChannel?.id === ch.id || ch.is_active_owner === 1;
               return (
-                <div key={ch.id} className="flex items-center justify-between gap-3 bg-[#0f151d] border border-[#18212c] rounded-2xl p-3.5">
+                <div key={ch.id} className="flex items-center justify-between gap-3 bg-surface border border-raise rounded-2xl p-3.5">
                   <div className="flex items-center gap-3 min-w-0">
                     <ChannelAvatar channelId={ch.id} url={ch.avatar_url} title={ch.title} className="w-10 h-10 rounded-full" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white truncate">{ch.title}</p>
-                      <p className="text-[11px] text-[#aaa] truncate">
+                      <p className="text-xs text-soft truncate">
                         {ch.handle || ch.id}
                         {isActive ? ` · ${t('settings.currentChannel')}` : ''}
                       </p>
@@ -228,17 +228,17 @@ export const LinkedChannelsSettings: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setActiveOwnerChannel(ch.id)}
-                        className="text-xs font-semibold text-[#aaa] hover:text-white px-3 py-2 rounded-full hover:bg-white/5 transition cursor-pointer"
+                        className="text-[13px] font-semibold text-soft hover:text-white px-3 py-2 rounded-full hover:bg-white/5 transition cursor-pointer"
                       >
                         {t('settings.switchChannel')}
                       </button>
                     )}
-                    {isActive && <Check className="w-4 h-4 text-[#ff5a67] mr-1" />}
+                    {isActive && <Check className="w-4 h-4 text-brand mr-1" />}
                     <button
                       type="button"
                       onClick={() => handleExtraUnlink(ch.id, ch.title)}
                       disabled={busyId === ch.id}
-                      className="p-2 text-[#aaa] hover:text-white rounded-full hover:bg-white/5 transition cursor-pointer disabled:opacity-40"
+                      className="p-2 text-soft hover:text-white rounded-full hover:bg-white/5 transition cursor-pointer disabled:opacity-40"
                       title={t('mych.unlinkYt')}
                     >
                       {busyId === ch.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Unlink className="w-3.5 h-3.5" />}
@@ -255,12 +255,12 @@ export const LinkedChannelsSettings: React.FC = () => {
             value={extraHandle}
             onChange={(e) => setExtraHandle(e.target.value)}
             placeholder={t('mych.linkYtPlaceholder')}
-            className="flex-1 bg-[#0c1118] border border-[#23303e] focus:border-white text-white text-xs rounded-xl px-3.5 py-2.5 outline-none transition"
+            className="flex-1 bg-surface border border-hover focus:border-white text-white text-[13px] rounded-xl px-3.5 py-2.5 outline-none transition"
           />
           <button
             type="submit"
             disabled={isLinkingExtra || !extraHandle.trim()}
-            className="bg-[#18212c] hover:bg-[#23303e] text-white text-xs font-bold px-4 py-2.5 rounded-full transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5 border border-white/5"
+            className="bg-raise hover:bg-hover text-white text-[13px] font-bold px-4 py-2.5 rounded-full transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5 border border-white/5"
           >
             {isLinkingExtra ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
             <span>{t('settings.addChannel')}</span>
@@ -268,7 +268,7 @@ export const LinkedChannelsSettings: React.FC = () => {
         </form>
       </div>
 
-      {error && <p className="text-xs text-rose-400">{error}</p>}
+      {error && <p className="text-[13px] text-rose-400">{error}</p>}
     </div>
   );
 };

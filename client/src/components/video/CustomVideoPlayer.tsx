@@ -12,14 +12,16 @@ import {
   Tv, 
   PictureInPicture,
   Check,
+  Loader2,
 } from 'lucide-react';
 import type { Video } from '../../types';
 import { useMyTube } from '../../context/MyTubeContext';
 import { useI18n } from '../../i18n/I18nProvider';
-import { resolveThumbnail } from '../../utils/media';
+import { qualityOf, resolveThumbnail } from '../../utils/media';
 import { AnchoredPopover } from '../common/AnchoredPopover';
 import { applyPlayerPrefs, readPlayerPrefs, writePlayerPrefs } from '../../utils/playerPrefs';
 import { isDemoMode } from '../../demo/config';
+import { useOnlineSource, type StreamInfo } from './useOnlineSource';
 import { DemoVideoSurface } from '../../demo/DemoVideoSurface';
 
 interface CustomVideoPlayerProps {
@@ -28,6 +30,7 @@ interface CustomVideoPlayerProps {
   onToggleTheatre?: () => void;
   autoPlay?: boolean;
   onEnded?: () => void;
+  onInfo?: (info: StreamInfo) => void;
 }
 
 type FsDocument = Document & {
@@ -54,8 +57,9 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
   onToggleTheatre,
   autoPlay = false,
   onEnded,
+  onInfo,
 }) => {
-  const { openDownloadModal } = useMyTube();
+  const { openDownloadModal, localOnly } = useMyTube();
   const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -79,13 +83,23 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
 
   const isDownloaded = video.is_downloaded === 1 && !!video.local_video_path;
   const videoSrc = isDownloaded ? `/api/videos/${video.id}/stream` : '';
+  const online = useOnlineSource(video.id, !isDownloaded && !isDemoMode, videoRef);
+  const source = isDownloaded ? { kind: 'file' as const } : online.kind ? { kind: online.kind } : null;
+  const qualityBtnRef = useRef<HTMLButtonElement>(null);
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const chapters = (online.info?.chapters || video.chapters || []).filter((chapter) => chapter.end_time > chapter.start_time);
+  const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
   const controlsVisible = showControls || !isPlaying;
-  speedOpenRef.current = showSpeedMenu;
+  speedOpenRef.current = showSpeedMenu || showQualityMenu;
+
+  useEffect(() => {
+    if (online.info) onInfo?.(online.info);
+  }, [online.info, onInfo]);
 
   const refreshPlaybackQuality = () => {
     const el = videoRef.current;
     if (!el || !el.videoHeight) return;
-    setPlaybackQuality(`${el.videoHeight}p`);
+    setPlaybackQuality(`${qualityOf(el.videoWidth, el.videoHeight)}p`);
     if (el.videoWidth > 0 && el.videoHeight > 0) {
       setFrameRatio(el.videoWidth / el.videoHeight);
     }
@@ -331,7 +345,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [bumpControls, isFullscreen, isMuted, isPlaying, onToggleTheatre, skip, toggleMute]);
+  }, [bumpControls, isFullscreen, isMuted, isPlaying, onToggleTheatre, skip, source?.kind, toggleMute]);
 
   useEffect(() => {
     setFrameRatio(16 / 9);
@@ -341,7 +355,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
     const el = videoRef.current;
     if (!el) return;
     applyPlayerPrefs(el);
-  }, [videoSrc, video.id]);
+  }, [videoSrc, video.id, source?.kind]);
 
   useEffect(() => {
     const syncFs = () => setIsFullscreen(nativeFullscreenActive());
@@ -365,7 +379,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
       video.removeEventListener('webkitendfullscreen', sync);
       video.removeEventListener('webkitpresentationmodechanged', sync);
     };
-  }, [isDownloaded, video.id]);
+  }, [source?.kind, video.id]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -373,7 +387,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
     const onMove = () => bumpControls(true);
     container.addEventListener('mousemove', onMove);
     return () => container.removeEventListener('mousemove', onMove);
-  }, [bumpControls, isCoarsePointer]);
+  }, [bumpControls, isCoarsePointer, source?.kind]);
 
   useEffect(() => {
     if (isPlaying) bumpControls(true);
@@ -396,63 +410,16 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
   }, [isPlaying, currentTime, saveProgress]);
 
   useEffect(() => {
-    if (video.watch_progress && videoRef.current) {
+    if (isDownloaded && video.watch_progress && videoRef.current) {
       videoRef.current.currentTime = video.watch_progress;
     }
-  }, [video.id, video.watch_progress]);
+  }, [isDownloaded, video.id, video.watch_progress]);
 
   useEffect(() => {
     return () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
   }, []);
-
-  if (!isDownloaded) {
-    return (
-      <div
-        className="vidarch-player relative bg-black overflow-hidden flex flex-col items-center justify-center p-6 sm:p-8 text-center min-h-[12rem]"
-        style={{ ['--player-ratio' as string]: 16 / 9 }}
-      >
-        <img
-          src={resolveThumbnail(video)}
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover opacity-25"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/40" />
-        <div className="relative z-10 max-w-sm flex flex-col items-center">
-          <p className="text-sm font-medium text-white mb-1">{t('player.notLocal')}</p>
-          <p className="text-xs text-[#aaa] mb-5 leading-relaxed">
-            {t('player.notLocalBody')}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => openDownloadModal({
-                videoId: video.id,
-                url: `https://www.youtube.com/watch?v=${video.id}`,
-                title: video.title,
-                channelTitle: video.channel_title,
-                channelId: video.channel_id,
-                thumbnailUrl: video.thumbnail_url,
-                durationString: video.duration_string,
-              })}
-              className="bg-white hover:bg-white/90 text-black text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 transition-colors duration-200 cursor-pointer"
-            >
-              <DownloadCloud className="w-3.5 h-3.5" />
-              <span>{t('player.downloadNow')}</span>
-            </button>
-            <a
-              href={`https://www.youtube.com/watch?v=${video.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="bg-white/10 hover:bg-white/15 text-white text-xs font-medium px-4 py-2 rounded-full transition-colors duration-200 cursor-pointer"
-            >
-              {t('player.watchYt')}
-            </a>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (isDemoMode) {
     return (
@@ -466,18 +433,70 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
     );
   }
 
+  if (!source) {
+    return (
+      <div className="vidarch-player relative bg-black overflow-hidden flex items-center justify-center p-6 text-center">
+        <img src={resolveThumbnail(video)} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
+        {online.status === 'loading' ? (
+          <div role="status" className="relative flex flex-col items-center gap-3">
+            <Loader2 className="w-9 h-9 animate-spin" />
+            <span className="text-sm">{t('player.opening')}</span>
+          </div>
+        ) : (
+          <div className="relative max-w-md flex flex-col items-center gap-2">
+            <p className="text-lg font-semibold">{localOnly ? t('player.localMode') : online.status === 'error' ? t('player.streamError') : t('player.notLocal')}</p>
+            <p className="text-sm text-soft">{localOnly ? t('player.localModeBody') : online.status === 'error' ? t('player.streamErrorBody') : t('player.streamOff')}</p>
+            {!localOnly && (
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                {online.status === 'error' && <button type="button" onClick={online.retry} className="va-btn is-primary">{t('common.retry')}</button>}
+                <button
+                  type="button"
+                  onClick={() => openDownloadModal({
+                    videoId: video.id, url: `https://www.youtube.com/watch?v=${video.id}`, title: video.title, channelTitle: video.channel_title,
+                    channelId: video.channel_id, thumbnailUrl: video.thumbnail_url, durationString: video.duration_string,
+                  })}
+                  className={`va-btn ${online.status === 'error' ? '' : 'is-primary'}`}
+                >
+                  <DownloadCloud className="w-[18px] h-[18px]" />{t('player.downloadNow')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (source.kind === 'youtube') {
+    return (
+      <div className="vidarch-player relative bg-black overflow-hidden">
+        <iframe
+          key={video.id}
+          title={video.title}
+          src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=${autoPlay ? 1 : 0}&start=${Math.floor(video.watch_progress || 0)}&rel=0`}
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          // YouTube refuses to play without knowing the embedding site (error 153).
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="absolute inset-0 w-full h-full border-0"
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
       className={`vidarch-player relative bg-black overflow-hidden group select-none ${
-        isFullscreen ? 'is-fullscreen rounded-none' : isTheatre ? 'is-theatre' : ''
+ isFullscreen ? 'is-fullscreen rounded-none' : isTheatre ? 'is-theatre' : ''
       }`}
       style={{ ['--player-ratio' as string]: frameRatio }}
       tabIndex={0}
     >
       <video
         ref={videoRef}
-        src={videoSrc}
+        src={videoSrc || undefined}
+        poster={isDownloaded ? undefined : resolveThumbnail(video)}
         playsInline
         preload="metadata"
         onPlay={() => {
@@ -520,6 +539,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
           }
         }}
         onLoadedData={refreshPlaybackQuality}
+        onResize={refreshPlaybackQuality}
         onEnded={() => {
           setIsPlaying(false);
           saveProgress(duration);
@@ -534,7 +554,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
       >
         <div
           className={`absolute inset-0 flex items-center justify-center gap-10 sm:gap-16 transition-opacity duration-200 ${
-            controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+ controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         >
           <button
@@ -581,31 +601,48 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
       </div>
 
       <div 
-        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent pt-10 sm:pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2.5 sm:px-4 transition-opacity duration-300 ${
-          controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 to-transparent pt-14 pb-[max(0.375rem,env(safe-area-inset-bottom))] px-3 sm:px-5 transition-opacity duration-300 ${
+ controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={(e) => e.stopPropagation()}
         onMouseMove={() => {
           if (!isCoarsePointer) bumpControls(true);
         }}
       >
-        <div className="relative group/bar flex items-center h-5 sm:h-4 cursor-pointer mb-2">
-          <div className="absolute inset-x-0 h-1.5 sm:h-1 group-hover/bar:h-2 bg-white/20 rounded-full transition-all overflow-hidden">
-            {duration > 0 && (
-              <div 
-                className="h-full bg-white/30" 
-                style={{ width: `${(bufferedEnd / duration) * 100}%` }} 
-              />
-            )}
+        <div
+          className="relative group/bar flex items-center h-5 mb-1"
+          onMouseMove={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            const ratio = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+            setHover({ x: ratio * 100, time: ratio * duration });
+          }}
+          onMouseLeave={() => setHover(null)}
+        >
+          <div className="absolute inset-x-0 flex gap-[3px]">
+            {(chapters.length > 1 ? chapters : [{ title: '', start_time: 0, end_time: duration || 1 }]).map((chapter) => {
+              const length = chapter.end_time - chapter.start_time;
+              const part = (time: number) => `${Math.min(100, Math.max(0, ((time - chapter.start_time) / length) * 100))}%`;
+              return (
+                <span key={chapter.start_time} className="relative h-1 group-hover/bar:h-1.5 rounded-full overflow-hidden bg-white/25 transition-[height]" style={{ flex: `${length} 1 0` }}>
+                  <span className="absolute inset-y-0 left-0 bg-white/35" style={{ width: part(bufferedEnd) }} />
+                  <span className="absolute inset-y-0 left-0 bg-brand" style={{ width: part(currentTime) }} />
+                </span>
+              );
+            })}
           </div>
-          <div 
-            className="absolute left-0 h-1.5 sm:h-1 group-hover/bar:h-2 bg-[#ff5a67] rounded-full transition-all pointer-events-none"
-            style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
+          <span
+            className="absolute w-3.5 h-3.5 -ml-[7px] bg-white rounded-full scale-100 sm:scale-0 sm:group-hover/bar:scale-100 transition-transform pointer-events-none"
+            style={{ left: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
           />
-          <div 
-            className="absolute w-3.5 h-3.5 bg-[#ff5a67] rounded-full shadow-md scale-100 sm:scale-0 sm:group-hover/bar:scale-100 transition-transform pointer-events-none"
-            style={{ left: `calc(${duration > 0 ? (currentTime / duration) * 100 : 0}% - 7px)` }}
-          />
+          {hover && duration > 0 && (
+            <span
+              className="absolute bottom-6 max-w-64 -translate-x-1/2 px-2.5 py-1 rounded-lg bg-ground/90 text-[13px] font-medium text-center pointer-events-none"
+              style={{ left: `clamp(4rem, ${hover.x}%, calc(100% - 4rem))` }}
+            >
+              {chapters.length > 1 && <span className="block truncate">{chapters.find((chapter) => hover.time >= chapter.start_time && hover.time < chapter.end_time)?.title}</span>}
+              <span className="tabular-nums">{formatTime(hover.time)}</span>
+            </span>
+          )}
           <input
             type="range"
             min={0}
@@ -616,26 +653,28 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
               handleSeek(e);
               bumpControls(true);
             }}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            aria-label={t('player.seek')}
+            aria-valuetext={`${formatTime(currentTime)} / ${formatTime(duration)}`}
+            className="absolute inset-0 w-full h-full opacity-0"
           />
         </div>
 
-        <div className="flex items-center justify-between text-white text-xs gap-1.5 sm:gap-2">
+        <div className="flex items-center justify-between text-white text-[13px] gap-1.5 sm:gap-2">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               onClick={() => {
                 togglePlay();
                 bumpControls(true);
               }}
-              className="hover:text-[#ff5a67] transition p-1 cursor-pointer"
+              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10"
               title={isPlaying ? t('player.pause') : t('player.play')}
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
             </button>
 
             <div className="flex items-center gap-1 group/vol">
-              <button onClick={toggleMute} className="hover:text-white/80 transition p-1 cursor-pointer" title={t('player.mute')}>
-                {isMuted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              <button onClick={toggleMute} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10" title={t('player.mute')}>
+                {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
               <input
                 type="range"
@@ -647,20 +686,40 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
                   handleVolumeChange(e);
                   bumpControls(true);
                 }}
-                className="w-14 sm:w-16 h-1 bg-white/30 accent-[#ff5a67] rounded-lg cursor-pointer"
+                className="w-14 sm:w-16 h-1 bg-white/30 accent-brand rounded-lg cursor-pointer"
               />
             </div>
 
-            <span className="text-[10px] sm:text-[11px] font-mono text-[#ddd] ml-0.5 tabular-nums whitespace-nowrap">
+            <span className="text-[13px] font-medium ml-1 tabular-nums whitespace-nowrap">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
           </div>
 
           <div className="flex items-center gap-0.5 sm:gap-2 relative flex-shrink-0">
-            {(playbackQuality || video.resolution) && (
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#ddd] tabular-nums px-1">
-                {playbackQuality || video.resolution}
-              </span>
+            {online.kind === 'hls' && online.levels.length > 1 ? (
+              <div className="relative">
+                <button
+                  ref={qualityBtnRef}
+                  type="button"
+                  onClick={() => { setShowQualityMenu((open) => !open); bumpControls(true); }}
+                  aria-label={t('player.quality')}
+                  title={t('player.quality')}
+                  className="h-10 px-2.5 rounded-full text-[13px] font-semibold tabular-nums hover:bg-white/10"
+                >
+                  {playbackQuality || 'Auto'}
+                </button>
+                <AnchoredPopover open={showQualityMenu} onClose={() => setShowQualityMenu(false)} anchorRef={qualityBtnRef} align="end" preferredSide="top" className="w-64">
+                  <button type="button" className={`va-menu-item ${online.level === 0 ? 'is-active' : ''}`} onClick={() => { online.setLevel(0); setShowQualityMenu(false); }}>
+                    <span className="flex-1">{t('player.qualityAuto')}</span>
+                    <span className="text-[13px] font-normal text-soft">{t('player.qualityMax', { height: online.info?.maxHeight || 1080 })}</span>
+                  </button>
+                  {[...online.levels].reverse().map((height) => (
+                    <button key={height} type="button" className={`va-menu-item ${online.level === height ? 'is-active' : ''}`} onClick={() => { online.setLevel(height); setShowQualityMenu(false); }}>{height}p</button>
+                  ))}
+                </AnchoredPopover>
+              </div>
+            ) : (playbackQuality || video.resolution) && (
+              <span className="px-2 text-[13px] font-semibold tabular-nums">{playbackQuality || video.resolution}</span>
             )}
 
             <div className="relative">
@@ -670,7 +729,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
                   setShowSpeedMenu(!showSpeedMenu);
                   bumpControls(true);
                 }}
-                className="hover:text-white/80 font-bold px-1.5 sm:px-2 py-1 rounded hover:bg-white/10 transition cursor-pointer text-xs"
+                className="h-10 px-2.5 rounded-full text-[13px] font-semibold tabular-nums hover:bg-white/10"
                 title={t('player.speed')}
               >
                 {playbackRate}x
@@ -702,21 +761,21 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
 
             <button
               onClick={togglePiP}
-              className="hidden sm:inline-flex hover:text-white/80 p-1 rounded hover:bg-white/10 transition cursor-pointer"
+              className="hidden sm:inline-flex w-10 h-10 items-center justify-center rounded-full hover:bg-white/10"
               title={t('player.pip')}
             >
-              <PictureInPicture className="w-4 h-4" />
+              <PictureInPicture className="w-5 h-5" />
             </button>
 
             {onToggleTheatre && (
               <button
                 onClick={onToggleTheatre}
-                className={`hidden md:inline-flex p-1 rounded hover:bg-white/10 transition cursor-pointer ${
-                  isTheatre ? 'text-white' : 'text-[#ddd] hover:text-white'
+                className={`hidden md:inline-flex w-10 h-10 items-center justify-center rounded-full hover:bg-white/10 ${
+ isTheatre ? 'text-white' : 'text-ink hover:text-white'
                 }`}
                 title={t('player.theatre')}
               >
-                <Tv className="w-4 h-4" />
+                <Tv className="w-5 h-5" />
               </button>
             )}
 
@@ -726,10 +785,10 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = React.memo(({
                 bumpControls(true);
                 toggleFullscreen();
               }}
-              className="hover:text-white/80 p-1 rounded hover:bg-white/10 transition cursor-pointer"
+              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10"
               title={t('player.fullscreen')}
             >
-              {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+              {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
             </button>
           </div>
         </div>

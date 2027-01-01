@@ -1181,7 +1181,7 @@ router.put('/:id/settings', (req, res) => {
       FROM subscriptions WHERE channel_id = ?
     `).get(targetId) as { auto_download: number; auto_download_mode: string };
 
-    if (updated?.auto_download === 1 && updated.auto_download_mode === 'all') {
+    if (auto_download !== undefined && updated?.auto_download === 1 && updated.auto_download_mode === 'all') {
       void downloadQueue.enqueueChannelCatalog(targetId);
     }
 
