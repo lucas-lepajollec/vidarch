@@ -381,6 +381,9 @@ export const VidArchProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   useEffect(() => {
     window.history.scrollRestoration = 'manual';
+    if (window.location.pathname === '/share') {
+      window.history.replaceState(null, '', navToPath(pathToNav('/share', window.location.search)));
+    }
     const onPop = () => {
       navigation.wentBack = true;
       window.scrollTo({ top: 0 });

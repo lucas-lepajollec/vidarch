@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { useMyTube } from '../context/MyTubeContext';
 import { useI18n } from '../i18n/I18nProvider';
+import { isDemoMode } from '../demo/config';
+import { useInstall } from '../utils/install';
 import { UI_LANGUAGES } from '../i18n/messages';
 import { LinkedChannelsSettings } from '../components/channel/LinkedChannelsSettings';
 
@@ -30,6 +32,7 @@ type SettingsTab = 'playback' | 'language' | 'channels' | 'general' | 'scanner' 
 export const Settings: React.FC = () => {
   const { systemStatus, refreshSystemStatus, triggerScan, isScanning, subscriptions, goBack, auth, refreshAuth, logout, localOnly, setLocalOnly, scanEnabled, setScanEnabled, uiLanguage, setUiLanguage, settings, updateSettings } = useMyTube();
   const { t } = useI18n();
+  const { state: installState, install } = useInstall();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState<SettingsTab>('playback');
@@ -342,6 +345,16 @@ export const Settings: React.FC = () => {
                   </>
                 )}
                 {playbackSwitch('download_liked', t('settings.downloadLiked'), t('settings.downloadLikedHint'), false)}
+              </section>
+            )}
+
+            {installState !== 'installed' && !isDemoMode && (
+              <section className="space-y-6">
+                <h2 className="text-xl font-semibold tracking-tight">{t('install.title')}</h2>
+                <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+                  {playbackText(t('install.action'), t(`install.${installState}`))}
+                  {installState === 'ready' && <button type="button" className="va-btn is-primary" onClick={() => void install()}>{t('install.button')}</button>}
+                </div>
               </section>
             )}
           </div>

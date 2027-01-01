@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Watch videos without downloading them. The server resolves the stream and relays it without ever sending the remote addresses to the browser, in the same player as the library, with chapters and a quality menu. The highest automatic quality is configurable (1080p by default), and the official YouTube player can take over if the stream fails.
 - Personal feeds built from a readable recipe: trusted channels and videos, topics wanted and avoided, minimum length, strictness, share of discovery and an optional daily limit. Each suggestion explains itself, accepts "more" and "less", and videos set aside stay consultable with their reason.
 - A home page in three views: suggestions in an endless page, followed channels in publication order, and downloaded videos. "My mix" sets the share of each feed.
+- Installable app: icon, own window, shortcuts to the library and downloads, and a clear page when the server cannot be reached. On Android, a video link can be shared straight to VidArch. Browsers require HTTPS to install it, except Safari on iPhone and iPad.
 - Optional settings to hide counters, skip Shorts and clickbait, and download liked videos.
 
 ### Changed
